@@ -149,6 +149,104 @@ async function loadDashboardTeams(user,data){
     <div style="margin:4px 16px 0"><button class="no-plan-btn" onclick="location.href='invest.html#teamsAnchor'">Manage my teams →</button></div>`;
 }
 
+
+/* ── Anonymous inbox (EasyPay Ask) ── */
+function escHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+
+async function ensurePublicProfile(user,data){
+  if(!data.username)return;
+  try{
+    const ref=doc(db,'publicProfiles',data.username);
+    const snap=await getDoc(ref);
+    const payload={
+      uid:user.uid,
+      username:data.username,
+      business:(data.brandKit&&data.brandKit.business)||data.username,
+      accepting:data.acceptingMessages!==false,
+      premium:!!data.premiumFlyers,
+      colorA:(data.brandKit&&data.brandKit.colorA)||'#006b35',
+      colorB:(data.brandKit&&data.brandKit.colorB)||'#00a86b',
+      updatedAt:serverTimestamp()
+    };
+    if(!snap.exists())await setDoc(ref,payload);
+    return payload;
+  }catch(e){
+    console.error('Could not set up public profile (deploy latest firestore.rules):',e);
+    return null;
+  }
+}
+
+async function loadAnonymousInbox(user,data){
+  const wrap=document.getElementById('inboxSection');
+  if(!wrap||!data.username)return;
+  await ensurePublicProfile(user,data);
+  const askLink=`${location.origin}${location.pathname.replace(/dashboard\.html$/,'ask.html')}?u=${encodeURIComponent(data.username)}`;
+  let messages=[];
+  try{
+    const snap=await getDocs(query(collection(db,'messages'),where('toUsername','==',data.username)));
+    snap.forEach(d=>messages.push({id:d.id,...d.data()}));
+  }catch(e){
+    console.error('Could not load anonymous messages (deploy latest firestore.rules):',e);
+  }
+  messages.sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
+  const accepting=data.acceptingMessages!==false;
+  const when=ts=>{
+    try{
+      if(!ts)return'';
+      if(ts.toDate)return ts.toDate().toLocaleString();
+      if(ts.seconds)return new Date(ts.seconds*1000).toLocaleString();
+      return new Date(ts).toLocaleString();
+    }catch(e){return''}
+  };
+  wrap.innerHTML=`
+    <div class="no-plan" style="text-align:left">
+      <div class="no-plan-icon" style="text-align:center">💬</div>
+      <h3 style="text-align:center">Anonymous Messages <span style="font-size:12px;color:#009f4d">(EasyPay Ask)</span></h3>
+      <p style="text-align:center">Share your link anywhere — people can message you without a name and without logging in. Only you can read these.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0 4px">
+        <span style="background:#e8f5e9;border-radius:10px;padding:10px 14px;font-size:12px;font-weight:700;color:#006b35;word-break:break-all">${escHtml(askLink)}</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px">
+        <button class="no-plan-btn" id="copyAskBtn" style="padding:10px 20px;font-size:13px">🔗 Copy My Link</button>
+        <button class="no-plan-btn" id="toggleAcceptBtn" style="padding:10px 20px;font-size:13px;background:${accepting?'#c62828':'linear-gradient(135deg,var(--g1),var(--g2))'}">${accepting?'⏸ Close Inbox':'▶ Open Inbox'}</button>
+      </div>
+      <div style="margin-top:18px">
+        ${messages.length?messages.slice(0,20).map(m=>`
+          <div style="border:1px solid #e8f0ea;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fbfdfb">
+            <div style="font-size:14px;line-height:1.6;color:#223322">${escHtml(m.text)}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+              <span style="font-size:11px;color:#999">Anonymous · ${escHtml(when(m.createdAt))}</span>
+              <button data-msgdel="${m.id}" style="background:#ffebee;color:#c62828;border:none;padding:5px 12px;border-radius:8px;font-weight:700;font-family:'Poppins';font-size:11px;cursor:pointer">Delete</button>
+            </div>
+          </div>`).join(''):'<p style="text-align:center;color:#999;font-size:13px;padding:10px 0">No messages yet. Share your link and watch this space 👀</p>'}
+        ${messages.length>20?'<p style="text-align:center;font-size:12px;color:#999">Showing latest 20 of '+messages.length+' messages.</p>':''}
+      </div>
+    </div>`;
+
+  document.getElementById('copyAskBtn').onclick=()=>{
+    navigator.clipboard.writeText(askLink)
+      .then(()=>toast('🔗 Link copied — paste it on your status/bio!'))
+      .catch(()=>toast('Your link: '+askLink));
+  };
+  document.getElementById('toggleAcceptBtn').onclick=async()=>{
+    const next=!accepting;
+    try{
+      await updateDoc(doc(db,'users',user.uid),{acceptingMessages:next});
+      await setDoc(doc(db,'publicProfiles',data.username),{accepting:next,updatedAt:serverTimestamp()},{merge:true});
+      toast(next?'▶ Inbox open — people can message you again.':'⏸ Inbox closed.');
+      setTimeout(()=>location.reload(),1100);
+    }catch(e){toast('Could not update inbox: '+e.message,true)}
+  };
+  wrap.querySelectorAll('[data-msgdel]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Delete this anonymous message?'))return;
+    try{
+      await deleteDoc(doc(db,'messages',b.dataset.msgdel));
+      toast('Message deleted.');
+      loadAnonymousInbox(user,data);
+    }catch(e){toast('Could not delete: '+e.message,true)}
+  });
+}
+
 /* CAROUSEL */
 .carousel{margin:12px 16px;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);position:relative}
 .carousel-slide{width:100%;min-height:170px;display:none;flex-direction:column;justify-content:center;gap:8px;padding:24px;text-align:center;background:linear-gradient(135deg,#e8f5e9,#c8e6c9)}
@@ -326,6 +424,8 @@ async function loadDashboardTeams(user,data){
 
 <div id="teamsSection"></div>
 
+<div id="inboxSection" style="margin:20px 16px 0"></div>
+
 <div class="bottom-nav">
   <div onclick="location.href='index.html'">
     <span class="nav-icon">🏠</span><span>Home</span>
@@ -366,7 +466,7 @@ async function loadDashboardTeams(user,data){
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,updateDoc,deleteField,collection,getDocs,query,where}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,deleteField,collection,getDocs,query,where,serverTimestamp,addDoc}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig={
   apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
@@ -403,6 +503,7 @@ async function initAuth(){
     // own deposit is approved, or they move their own savings.
     updateUI(data);
     loadDashboardTeams(user,data);
+    loadAnonymousInbox(user,data);
   });
 }
 initAuth();

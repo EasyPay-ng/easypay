@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anonymous Messages — EasyPay Ask</title>
+<meta name="description" content="Send an anonymous message. The sender will never know it was you.">
+<link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g1:#006b35;--g2:#00a86b;--bg:#f0f7f4;--card:#fff;--text:#1a2e1a;--muted:#6b7c6b;--shadow:0 4px 20px rgba(0,80,40,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--g1),var(--g2));color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 16px 40px}
+.top-link{align-self:flex-start;color:#fff;text-decoration:none;font-weight:600;font-size:13px;margin-bottom:18px}
+.card{background:var(--card);border-radius:22px;padding:30px 26px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center;animation:fadeUp .5s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.avatar{width:78px;height:78px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;font-weight:800;border:3px solid #fff;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.card h1{font-size:22px;font-weight:800;margin-bottom:4px}
+.card .handle{color:var(--g1);font-weight:700;font-size:14px;margin-bottom:8px}
+.card .sub{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:20px}
+textarea{width:100%;min-height:130px;padding:14px;border:2px solid #e0e8e3;border-radius:14px;font-size:15px;font-family:'Poppins';resize:vertical}
+textarea:focus{border-color:var(--g1);outline:none;box-shadow:0 0 0 3px rgba(0,107,53,.12)}
+.char-count{text-align:right;font-size:11px;color:#999;margin:4px 2px 12px}
+.btn{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;font-weight:700;font-size:15px;font-family:'Poppins';cursor:pointer;box-shadow:0 4px 14px rgba(0,107,53,.3);transition:.2s}
+.btn:hover:not(:disabled){transform:translateY(-2px)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.success{display:none;background:#e8f5e9;color:#006b35;border-radius:14px;padding:16px;font-size:14px;font-weight:600;line-height:1.6;margin-top:16px}
+.footer{color:rgba(255,255,255,.85);font-size:12px;margin-top:20px;text-align:center;line-height:1.6}
+.footer a{color:#fff;font-weight:700;text-decoration:none}
+.lookup{display:flex;gap:8px;margin-top:6px}
+.lookup input{flex:1;padding:12px 14px;border:2px solid #e0e8e3;border-radius:12px;font-size:14px;font-family:'Poppins'}
+.lookup input:focus{border-color:var(--g1);outline:none}
+.lookup .btn{width:auto;padding:12px 18px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:#1a2e1a;color:#fff;padding:14px 24px;border-radius:12px;font-size:14px;font-weight:500;z-index:10000;transition:transform .4s;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:90%;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.error{background:#c62828}
+.hidden{display:none!important}
+</style>
+<link rel="stylesheet" href="assets/telegram.css">
+<link rel="stylesheet" href="assets/advanced-ui.css">
+</head>
+<body>
+<a class="top-link" href="index.html">← EasyPay Home</a>
+<a class="easypay-telegram" href="https://t.me/easypayngn" target="_blank" rel="noopener noreferrer">Join us on Telegram ↗</a>
+
+<div class="card">
+  <!-- no username given: let the visitor type one -->
+  <div id="lookupBox" class="hidden">
+    <div class="avatar" style="background:linear-gradient(135deg,var(--g1),var(--g2))">💬</div>
+    <h1>Someone sent you this link?</h1>
+    <p class="sub">Enter their EasyPay username to send them an anonymous message. Nobody will know it was you.</p>
+    <div class="lookup">
+      <input type="text" id="lookupName" placeholder="e.g. ada_fashion">
+      <button class="btn" id="lookupBtn">Find</button>
+    </div>
+    <p class="sub" style="margin-top:16px;margin-bottom:0">Want your own anonymous link? <a href="register.html" style="color:var(--g1);font-weight:700">Create a free account</a> — it takes one minute.</p>
+  </div>
+
+  <!-- profile found -->
+  <div id="profileBox" class="hidden">
+    <div class="avatar" id="avatarEl" style="background:linear-gradient(135deg,var(--g1),var(--g2))">?</div>
+    <h1 id="displayName">Loading…</h1>
+    <div class="handle" id="handleEl"></div>
+    <p class="sub">Send an anonymous message below. Be honest, be kind — they will never know it was you. 🔒</p>
+
+    <div id="closedBox" class="hidden">
+      <div class="success" style="display:block;background:#fff3e0;color:#e65100">This inbox is currently closed. Check back later.</div>
+    </div>
+
+    <div id="sendBox">
+      <textarea id="msgText" maxlength="500" placeholder="Type your anonymous message here…"></textarea>
+      <div class="char-count"><span id="charCount">0</span>/500</div>
+      <button class="btn" id="sendBtn">Send Anonymously 💌</button>
+      <div class="success" id="successBox">✅ Sent! They will never know it was you.<br><span style="font-weight:400;font-size:12px">Send another one if you like.</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer" id="poweredBy">Powered by <a href="index.html">EasyPay</a> · <a href="register.html">Get your own anonymous link</a></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import{getFirestore,doc,getDoc,addDoc,collection,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
+  authDomain:"easypay-6bce8.firebaseapp.com",
+  projectId:"easypay-6bce8"
+};
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+
+function $(id){return document.getElementById(id)}
+function toast(msg,isError){
+  const t=$('toast');t.textContent=msg;t.className='toast show'+(isError?' error':'');
+  setTimeout(()=>t.className='toast',3200);
+}
+
+const params=new URLSearchParams(location.search);
+const username=(params.get('u')||'').trim();
+let accepting=true;
+let cooldown=false;
+
+async function loadProfile(name){
+  $('lookupBox').classList.add('hidden');
+  $('profileBox').classList.remove('hidden');
+  $('displayName').textContent='Loading…';
+  try{
+    const snap=await getDoc(doc(db,'publicProfiles',name));
+    if(!snap.exists()){
+      $('displayName').textContent='This inbox does not exist yet';
+      $('handleEl').textContent='@'+name;
+      $('sendBox').classList.add('hidden');
+      $('closedBox').classList.remove('hidden');
+      $('closedBox').querySelector('.success').textContent='This person has not set up their anonymous inbox yet. Check the spelling of the link.';
+      return;
+    }
+    const profile=snap.data();
+    const business=profile.business||name;
+    $('displayName').textContent=business;
+    $('handleEl').textContent='@'+name;
+    $('avatarEl').textContent=String(business).trim().charAt(0).toUpperCase()||'?';
+    const colorA=profile.colorA||'#006b35', colorB=profile.colorB||'#00a86b';
+    document.body.style.background=`linear-gradient(160deg,${colorA},${colorB})`;
+    $('avatarEl').style.background=`linear-gradient(135deg,${colorA},${colorB})`;
+    if(profile.premium)$('poweredBy').style.display='none';
+    accepting=profile.accepting!==false;
+    $('sendBox').classList.toggle('hidden',!accepting);
+    $('closedBox').classList.toggle('hidden',accepting);
+  }catch(e){
+    $('displayName').textContent='Could not load this inbox';
+    $('sendBox').classList.add('hidden');
+  }
+}
+
+if(!username){
+  $('lookupBox').classList.remove('hidden');
+  $('lookupBtn').addEventListener('click',()=>{
+    const name=$('lookupName').value.trim();
+    if(!name)return toast('Enter a username first',true);
+    location.search='?u='+encodeURIComponent(name);
+  });
+  $('lookupName').addEventListener('keydown',e=>{if(e.key==='Enter')$('lookupBtn').click();});
+}else{
+  loadProfile(username);
+}
+
+$('msgText').addEventListener('input',()=>{
+  $('charCount').textContent=$('msgText').value.length;
+});
+
+$('sendBtn').addEventListener('click',async()=>{
+  if(cooldown)return;
+  if(!accepting)return toast('This inbox is closed right now',true);
+  const text=$('msgText').value.trim();
+  if(!text)return toast('Write a message first',true);
+  const btn=$('sendBtn');
+  btn.disabled=true;btn.textContent='Sending…';
+  try{
+    await addDoc(collection(db,'messages'),{
+      toUsername:username,
+      text:text,
+      createdAt:serverTimestamp()
+    });
+    $('msgText').value='';$('charCount').textContent='0';
+    $('successBox').style.display='block';
+    btn.textContent='Sent ✓';
+    cooldown=true;
+    setTimeout(()=>{
+      cooldown=false;
+      btn.disabled=false;btn.textContent='Send Anonymously 💌';
+      $('successBox').style.display='none';
+    },10000);
+  }catch(e){
+    toast('Could not send: '+e.message,true);
+    btn.disabled=false;btn.textContent='Send Anonymously 💌';
+  }
+});
+</script>
+</body>
+</html>

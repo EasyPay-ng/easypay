@@ -399,3 +399,28 @@ Owner reminder (unchanged): deploy `firestore.rules` again for gallery + saved d
   to lock wallet balances server-side — both need the owner's payment/Firebase
   server accounts and a function deploy; the manual bank-transfer approval flow
   remains the working fallback until then (see section 7 checklist #8).
+
+---
+
+## 13. UPDATE 2026-12-30 — Something different: EasyPay Ask (anonymous message box)
+
+Owner asked for "something different" from flyer tweaks. Built a separate,
+fully online, viral module instead of more flyer features:
+
+- **`ask.html` (public, no login)** — `ask.html?u=USERNAME` shows the owner's
+  public profile (name/avatar initial/brand colours from `publicProfiles`) and an
+  anonymous message box (max 500 chars, 10s client cooldown). With no `?u=`, it
+  shows a username lookup. Messages are stored with a server timestamp; the
+  sender is never identified or stored.
+- **Dashboard inbox** (`#inboxSection`) — copy-my-link button, open/close inbox
+  toggle (`acceptingMessages` on the user doc mirrored to `publicProfiles`),
+  latest 20 messages with delete. Only the owner (matched by username) can read.
+- **Rules** — `publicProfiles/{username}`: public read, owner write (username
+  verified against the user doc). `messages/{id}`: anyone may create (strict
+  shape/size + server-time check), immutable, only the addressed owner/admin
+  may read or delete.
+- **Go-live caveat:** deploy `firestore.rules` again, and each user must open
+  their dashboard once so `ensurePublicProfile()` creates their public mirror
+  (that's what makes their ask link work). Premium users (existing
+  `premiumFlyers`) get their link page in Brand Kit colours with no footer.
+- Tests: `tests/anon-ask.test.cjs`; suite 39 passing, all module scripts parse.

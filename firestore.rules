@@ -15,6 +15,8 @@ rules_version = '2';
 //   /deposits/{id}                – deposit requests
 //   /flyers/{flyerId}             – EasyFlyer saved designs
 //   /gallery/{galleryId}          – published flyers (public read)
+//   /publicProfiles/{username}    – public sender-facing profile mirror
+//   /messages/{id}                – anonymous ask messages
 //   /teams/{teamId}               – ajo teams (7/14/30-day cycles)
 //   /teams/{teamId}/members/{uid} – team positions; one member packs per round
 //
@@ -159,6 +161,41 @@ service cloud.firestore {
         request.resource.data.headline is string && request.resource.data.headline.size() <= 120;
       allow update, delete: if isSignedIn() &&
         (resource.data.userId == request.auth.uid || isPrivileged());
+    }
+
+    // ── Public Profiles (public mirror of a user, for EasyPay Ask) ──
+    // Keyed by username. Anyone can read (the public ask page needs the
+    // display name / colours / open-closed state); only the owner can write.
+    match /publicProfiles/{username} {
+      allow read: if true;
+      allow create, update: if isSignedIn() &&
+        request.resource.data.uid == request.auth.uid &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == username;
+      allow delete: if isPrivileged() ||
+        (isSignedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // ── Anonymous Messages (EasyPay Ask) ──
+    // Anyone (even signed out) may SEND a message; only the addressed owner
+    // (matched by username on their user doc) or an admin may read/delete.
+    match /messages/{messageId} {
+      allow read: if isPrivileged() ||
+        (isSignedIn() &&
+         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == resource.data.toUsername);
+      allow create: if
+        request.resource.data.keys().hasAll(['toUsername', 'text', 'createdAt']) &&
+        request.resource.data.toUsername is string &&
+        request.resource.data.toUsername.size() >= 1 && request.resource.data.toUsername.size() <= 80 &&
+        request.resource.data.text is string &&
+        request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500 &&
+        request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isPrivileged() ||
+        (isSignedIn() &&
+         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == resource.data.toUsername);
     }
 
     // ── Community Gallery (published flyers — public showcase) ──
