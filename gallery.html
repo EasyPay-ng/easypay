@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Community Gallery — EasyFlyer by EasyPay</title>
+<meta name="description" content="See flyers made by EasyFlyer sellers across Nigeria. Make yours free in one minute.">
+<link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g1:#009f4d;--g2:#00c261;--bg:#f0f7f4;--text:#1a2e1a;--muted:#6b7c6b;--shadow:0 4px 20px rgba(0,80,40,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--text);padding-bottom:40px}
+header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(0,80,40,.2)}
+.h-left{display:flex;align-items:center;gap:12px}
+.back-btn{background:rgba(255,255,255,.15);border:none;color:#fff;padding:8px 16px;border-radius:10px;cursor:pointer;font-weight:600;font-family:'Poppins';font-size:14px}
+.back-btn:hover{background:rgba(255,255,255,.25)}
+.h-title{font-weight:700;font-size:17px}
+.cta-btn{background:#fff;color:#006b35;border:none;padding:9px 18px;border-radius:10px;font-weight:700;font-family:'Poppins';font-size:13px;cursor:pointer}
+.wrap{max-width:1100px;margin:auto;padding:24px 16px}
+.intro{text-align:center;margin-bottom:26px}
+.intro h2{font-size:26px;font-weight:800;margin-bottom:8px}
+.intro h2 span{color:var(--g1)}
+.intro p{color:var(--muted);font-size:14px;max-width:620px;margin:auto;line-height:1.6}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.g-card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);transition:.25s}
+.g-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,80,40,.16)}
+.g-card img{width:100%;height:auto;display:block}
+.g-meta{padding:14px 16px}
+.g-meta strong{font-size:14px;display:block;line-height:1.4}
+.g-meta .biz{color:var(--g1);font-weight:700;font-size:13px}
+.g-meta p{color:var(--muted);font-size:11px;margin-top:4px;line-height:1.5}
+.empty-box{background:#fff;border:2px dashed #c8e6c9;border-radius:16px;padding:36px 20px;text-align:center;color:var(--muted);font-size:14px;line-height:1.7}
+.empty-box .btn{display:inline-block;margin-top:14px;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;border:none;padding:12px 26px;border-radius:12px;font-weight:700;font-family:'Poppins';font-size:14px;cursor:pointer}
+</style>
+<link rel="stylesheet" href="assets/telegram.css">
+<link rel="stylesheet" href="assets/advanced-ui.css">
+</head>
+<body>
+
+<header>
+  <div class="h-left">
+    <button class="back-btn" onclick="location.href='index.html'">← Home</button>
+    <div class="h-title">🖼 Community Gallery</div>
+  </div>
+  <button class="cta-btn" onclick="location.href='register.html'">Make Your Flyer — Free</button>
+</header>
+<a class="easypay-telegram" href="https://t.me/easypayngn" target="_blank" rel="noopener noreferrer">Join us on Telegram ↗</a>
+
+<div class="wrap">
+  <div class="intro">
+    <h2>Flyers Made by <span>EasyFlyer Sellers</span></h2>
+    <p>Real businesses posting better WhatsApp statuses. Publish yours from the Flyer Maker and get seen here too — it is free advertising.</p>
+  </div>
+  <div class="gallery" id="galleryGrid">
+    <div class="empty-box" style="grid-column:1/-1">Loading the gallery…</div>
+  </div>
+</div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import{getFirestore,collection,getDocs,query,orderBy,limit}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
+  authDomain:"easypay-6bce8.firebaseapp.com",
+  projectId:"easypay-6bce8"
+};
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+
+async function loadGallery(){
+  const grid=document.getElementById('galleryGrid');
+  try{
+    const snap=await getDocs(query(collection(db,'gallery'),orderBy('createdAt','desc'),limit(30)));
+    const items=[];
+    snap.forEach(d=>items.push(d.data()));
+    if(!items.length){
+      grid.innerHTML='<div class="empty-box" style="grid-column:1/-1">No flyers published yet — be the first! 🎨<br><button class="btn" onclick="location.href=\'register.html\'">Make a Free Flyer</button></div>';
+      return;
+    }
+    grid.innerHTML=items.map(f=>`
+      <div class="g-card">
+        <img src="${f.thumbnail||''}" alt="${esc(f.headline||'Flyer')}" loading="lazy">
+        <div class="g-meta">
+          <span class="biz">${esc(f.business||'Business')}</span>
+          <strong>${esc(f.headline||'')}</strong>
+          <p>Made with EasyFlyer · by ${esc(f.username||'a seller')}</p>
+        </div>
+      </div>`).join('');
+  }catch(e){
+    console.error(e);
+    grid.innerHTML='<div class="empty-box" style="grid-column:1/-1">Could not load the gallery right now. If you are the owner, deploy the latest firestore.rules.</div>';
+  }
+}
+loadGallery();
+</script>
+</body>
+</html>

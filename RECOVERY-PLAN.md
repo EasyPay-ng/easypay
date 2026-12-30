@@ -343,3 +343,33 @@ Added on top of EasyFlyer v1 (all still fully online, no physical interaction):
 - "Remove watermark for this one flyer — ₦200" micro-payment beside the ₦500 pack.
 - Occasion packs: burial tribute (respectful), church programme, wedding invitation flyer.
 - Bulk sizes export (download status + square in one tap).
+
+---
+
+## 11. UPDATE 2026-12-30 — EasyFlyer: all related additions built
+
+Owner said "add all" for the related-features list. Built in `flyer.html` (+ `gallery.html`):
+
+- **WhatsApp QR code** — optional toggle (on by default); draws a scan-to-chat QR
+  (wa.me link, 0→234 normalisation) in the flyer's top-right corner using the
+  qrcodejs library (cdnjs). If the library is unavailable/blocked, the flyer
+  simply renders without a QR (graceful fallback).
+- **Brand Kit** — business name, WhatsApp, location, two brand colours and a logo
+  (resized locally to a small JPEG data URL) saved once on the user doc
+  (`brandKit`). Auto-fills the form on every login; "Apply to this flyer" fills
+  the form, sets the logo as the photo and selects the new **My Brand Kit**
+  template, whose background uses the saved colours.
+- **Community Gallery** (`gallery.html`, public) — "Publish to Gallery" stores a
+  JPEG thumbnail + business/headline/template in the new `gallery` collection.
+  Rules: public read, owner-only create/delete. Homepage hero links to it.
+- **Single-flyer pass — ₦200** — `singleCredits` on the user doc. At download/share
+  (and bulk export) non-premium users are offered: ₦500 all-premium unlock, or a
+  ₦200 single pass (buy-or-spend logic in `ensureDownloadAccess`), or proceed
+  watermarked on free templates. The pass renders that one download watermark-free.
+- **Occasion templates** (all premium pack): Wedding Invite, Church Programme,
+  Burial Tribute (muted/respectful). Template count: 14 (3 free + brand kit free).
+- **Download All Sizes** — renders Status + Square + Portrait in one tap
+  (one access check for the batch; browsers may ask to allow multiple downloads).
+
+Tests: `tests/flyer.test.cjs` extended; suite 35 passing, all module scripts parse.
+Owner reminder (unchanged): deploy `firestore.rules` again for gallery + saved designs.

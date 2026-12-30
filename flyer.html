@@ -63,6 +63,7 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
 .toast.error{background:#c62828}
 @media(max-width:860px){.layout{grid-template-columns:1fr}.preview-box{position:static;order:-1}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <link rel="stylesheet" href="assets/telegram.css">
 <link rel="stylesheet" href="assets/advanced-ui.css">
 </head>
@@ -107,6 +108,26 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
           <input type="file" id="fPhoto" accept="image/*">
           <button type="button" class="btn btn-ghost" id="removePhotoBtn" style="width:auto;padding:7px 12px;font-size:12px;margin-top:6px;display:none">Remove photo</button>
         </div>
+        <div style="border-top:2px dashed #e0e8e3;margin-top:18px;padding-top:16px">
+          <h4 style="font-size:14px;font-weight:700;margin-bottom:4px">🏷 Brand Kit — save once, use on every flyer</h4>
+          <p style="font-size:12px;color:#999;margin-bottom:12px;line-height:1.5">Your business name, WhatsApp number, location, colours and logo stay saved to your account.</p>
+          <div class="field"><label>Brand business name</label><input type="text" id="kitBusiness" maxlength="40" placeholder="Your business name"></div>
+          <div class="field"><label>Brand WhatsApp number</label><input type="text" id="kitWhatsapp" maxlength="20" placeholder="0803 000 0000"></div>
+          <div class="field"><label>Brand location</label><input type="text" id="kitLocation" maxlength="60" placeholder="e.g. Ring Road, Benin City"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="field"><label>Main colour</label><input type="color" id="kitColorA" value="#006b35" style="height:44px;padding:4px"></div>
+            <div class="field"><label>Second colour</label><input type="color" id="kitColorB" value="#00c261" style="height:44px;padding:4px"></div>
+          </div>
+          <div class="field"><label>Brand logo (optional)</label><input type="file" id="kitLogo" accept="image/*"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-green" id="saveKitBtn" style="width:auto">Save Brand Kit</button>
+            <button type="button" class="btn btn-ghost" id="applyKitBtn" style="width:auto">Apply to this flyer</button>
+          </div>
+        </div>
+        <div class="field" style="display:flex;align-items:center;gap:8px;margin-top:14px">
+          <input type="checkbox" id="fShowQR" checked style="width:auto">
+          <label for="fShowQR" style="margin:0">Add WhatsApp QR code (customers scan to chat with you)</label>
+        </div>
         <div class="field"><label>Flyer size</label>
           <select id="fSize">
             <option value="status" selected>WhatsApp Status (9:16 — tall)</option>
@@ -121,7 +142,8 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
         <div class="templates" id="templateGrid"></div>
         <div id="premiumBox" style="margin-top:16px">
           <button class="btn btn-orange" id="unlockBtn">🔓 Unlock ALL premium templates — ₦500 one-time</button>
-          <p class="note" style="margin-top:8px">Premium = all templates + no watermark, forever. Paid from your EasyPay wallet (top up on the Deposit page).</p>
+          <button class="btn btn-ghost" id="singleBtn" style="margin-top:10px">Or buy a single-flyer pass — ₦200 (removes mark on one download)</button>
+          <p class="note" id="singleNote" style="margin-top:8px">Premium = all templates + no watermark, forever. Paid from your EasyPay wallet (top up on the Deposit page).</p>
         </div>
       </div>
     </div>
@@ -132,9 +154,13 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
       <div class="btn-row">
         <button class="btn btn-green" id="downloadBtn">⬇ Download Flyer</button>
         <button class="btn btn-ghost" id="shareBtn" style="width:auto">Share</button>
-        <button class="btn btn-ghost" id="saveBtn" style="width:auto">Save Design</button>
       </div>
-      <p class="note">Free flyers carry a small “Made with EasyFlyer” mark at the bottom — share it and new sellers will find us through you.</p>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="saveBtn" style="width:auto">Save Design</button>
+        <button class="btn btn-ghost" id="publishBtn" style="width:auto">Publish to Gallery</button>
+        <button class="btn btn-ghost" id="bulkBtn" style="width:auto">Download All Sizes</button>
+      </div>
+      <p class="note">Free flyers carry a small “Made with EasyFlyer” mark at the bottom — share it and new sellers will find us through you. <a href="gallery.html" style="color:var(--g1);font-weight:700">See community flyers →</a></p>
     </div>
   </div>
 
@@ -170,7 +196,11 @@ const TEMPLATES=[
   {id:'birthday',name:'Birthday Bash',premium:false,bgA:'#7b1fa2',bgB:'#e91e63',accent:'#fff59d',badge:'#ffffff',badgeText:'#c2185b',text:'#ffffff',sub:'#f8bbd0',swatch:'linear-gradient(135deg,#7b1fa2,#e91e63)'},
   {id:'newstock',name:'New Stock Alert',premium:true,bgA:'#004d40',bgB:'#009688',accent:'#a7ffeb',badge:'#ff9800',badgeText:'#ffffff',text:'#ffffff',sub:'#b2dfdb',swatch:'linear-gradient(135deg,#004d40,#009688)'},
   {id:'rent',name:'House for Rent',premium:true,bgA:'#263238',bgB:'#607d8b',accent:'#80deea',badge:'#ffd54f',badgeText:'#263238',text:'#ffffff',sub:'#cfd8dc',swatch:'linear-gradient(135deg,#263238,#607d8b)'},
-  {id:'lesson',name:'Class & Lessons',premium:true,bgA:'#1a237e',bgB:'#3949ab',accent:'#82b1ff',badge:'#ff4081',badgeText:'#ffffff',text:'#ffffff',sub:'#c5cae9',swatch:'linear-gradient(135deg,#1a237e,#3949ab)'}
+  {id:'lesson',name:'Class & Lessons',premium:true,bgA:'#1a237e',bgB:'#3949ab',accent:'#82b1ff',badge:'#ff4081',badgeText:'#ffffff',text:'#ffffff',sub:'#c5cae9',swatch:'linear-gradient(135deg,#1a237e,#3949ab)'},
+  {id:'brand',name:'My Brand Kit',premium:false,bgA:'#006b35',bgB:'#00c261',accent:'#ffffff',badge:'#ff9800',badgeText:'#ffffff',text:'#ffffff',sub:'#d9fbe8',swatch:'linear-gradient(135deg,#006b35,#00c261)'},
+  {id:'wedding',name:'Wedding Invite',premium:true,bgA:'#6d4c41',bgB:'#a1887f',accent:'#ffe082',badge:'#fff8e1',badgeText:'#5d4037',text:'#ffffff',sub:'#efebe9',swatch:'linear-gradient(135deg,#6d4c41,#a1887f)'},
+  {id:'church',name:'Church Programme',premium:true,bgA:'#311b92',bgB:'#6a1fb2',accent:'#ffd54f',badge:'#ffd54f',badgeText:'#311b92',text:'#ffffff',sub:'#d1c4e9',swatch:'linear-gradient(135deg,#311b92,#6a1fb2)'},
+  {id:'burial',name:'Burial Tribute',premium:true,bgA:'#263238',bgB:'#546e7a',accent:'#cfd8dc',badge:'#eceff1',badgeText:'#263238',text:'#ffffff',sub:'#b0bec5',swatch:'linear-gradient(135deg,#263238,#546e7a)'}
 ];
 
 const HEADLINE_IDEAS=[
@@ -199,6 +229,26 @@ let selectedTemplate='classic';
 let myFlyers=[];
 let uploadedPhoto=null;
 const photoImgEl=new Image();
+let tempCleanDownload=false; // true only while rendering a single-pass download
+const qrCache={};
+
+function waLink(number){
+  let digits=String(number||'').replace(/\D/g,'');
+  if(!digits)return '';
+  if(digits.startsWith('0'))digits='234'+digits.slice(1);
+  return 'https://wa.me/'+digits;
+}
+function getQRCanvas(text){
+  if(qrCache[text])return qrCache[text];
+  if(typeof window==='undefined'||!window.QRCode)return null;
+  try{
+    const div=document.createElement('div');
+    new window.QRCode(div,{text:text,width:240,height:240,correctLevel:window.QRCode.CorrectLevel.M});
+    const c=div.querySelector('canvas');
+    if(c)qrCache[text]=c;
+    return c||null;
+  }catch(e){return null;}
+}
 
 const canvas=document.getElementById('flyerCanvas');
 const ctx=canvas.getContext('2d');
@@ -220,6 +270,7 @@ function formData(){
     whatsapp:$('fWhatsapp').value.trim(),
     location:$('fLocation').value.trim(),
     type:$('fType').value,
+    showQR:$('fShowQR')?$('fShowQR').checked:true,
     size:$('fSize').value
   };
 }
@@ -249,9 +300,15 @@ function drawFlyer(){
   if(canvas.width!==size.w||canvas.height!==size.h){canvas.width=size.w;canvas.height=size.h;}
   const W=size.w,H=size.h,cx=W/2;
 
+  // Brand-kit template uses the seller's saved colours
+  const kit=(userData&&userData.brandKit)||{};
+  const bgA=(tpl.id==='brand'&&kit.colorA)?kit.colorA:tpl.bgA;
+  const bgB=(tpl.id==='brand'&&kit.colorB)?kit.colorB:tpl.bgB;
+  const badgeCol=(tpl.id==='brand'&&kit.colorB)?kit.colorB:tpl.badge;
+
   // Background gradient
   const grad=ctx.createLinearGradient(0,0,W,H);
-  grad.addColorStop(0,tpl.bgA);grad.addColorStop(1,tpl.bgB);
+  grad.addColorStop(0,bgA);grad.addColorStop(1,bgB);
   ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
 
   // Decorative circles
@@ -347,12 +404,29 @@ function drawFlyer(){
     const by=hasPhoto?photoCy+photoR*.55:Math.min(y+H*.09,H*.66);
     const br=W*.20;
     ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);
-    ctx.fillStyle=tpl.badge;ctx.fill();
+    ctx.fillStyle=badgeCol;ctx.fill();
     ctx.lineWidth=Math.max(3,W*.008);ctx.strokeStyle=tpl.accent;ctx.stroke();
     ctx.fillStyle=tpl.badgeText;
     const pSize=String(d.price).length>10?W*.042:W*.052;
     ctx.font=`800 ${pSize}px Poppins, sans-serif`;
     drawWrapped(String(d.price).toUpperCase(),bx,by-pSize*.3,br*1.55,pSize*1.15,2);
+  }
+
+  // WhatsApp QR code (top-right corner, scan to chat)
+  if(d.showQR&&d.whatsapp){
+    const link=waLink(d.whatsapp);
+    const qrCanvas=link?getQRCanvas(link):null;
+    if(qrCanvas){
+      const qs=W*.175,qx=W*.735,qy=H*.045;
+      ctx.save();
+      ctx.beginPath();ctx.roundRect(qx-8,qy-8,qs+16,qs+16,14);
+      ctx.fillStyle='#ffffff';ctx.fill();
+      ctx.drawImage(qrCanvas,qx,qy,qs,qs);
+      ctx.fillStyle='#263238';
+      ctx.font=`700 ${Math.round(W*.026)}px Poppins, sans-serif`;
+      ctx.fillText('Scan to chat',qx+qs/2,qy+qs+W*.028,qs*1.4);
+      ctx.restore();
+    }
   }
 
   // Location / offer-valid line
@@ -375,7 +449,7 @@ function drawFlyer(){
 
   // Footer / watermark
   ctx.font=`600 ${Math.round(W*.03)}px Poppins, sans-serif`;
-  if(hasPremiumAccess(tpl)){
+  if(hasPremiumAccess(tpl)||tempCleanDownload){
     ctx.fillStyle=tpl.sub;
     ctx.fillText(d.business,cx,H*.925,W*.8);
   }else{
@@ -392,6 +466,11 @@ function renderTemplates(){
       <div class="tpl-name">${esc(t.name)}</div>
       <div class="tpl-tag ${t.premium?'tag-premium':'tag-free'}">${t.premium?(hasPremiumAccess(t)?'✓ Premium':'🔒 ₦500 pack'):'Free'}</div>
     </button>`).join('');
+  const kitC2=(userData&&userData.brandKit)||{};
+  const brandSwatchEl=grid.querySelector('[data-tpl="brand"] .tpl-swatch');
+  if(brandSwatchEl&&kitC2.colorA&&kitC2.colorB)brandSwatchEl.style.background='linear-gradient(135deg,'+kitC2.colorA+','+kitC2.colorB+')';
+  const snEl=document.getElementById('singleNote');
+  if(snEl&&!userData.premiumFlyers)snEl.textContent='Single passes available: '+Number(userData.singleCredits||0)+' · ₦200 removes the mark on one download. Premium ₦500 = everything forever. Paid from wallet.';
   grid.querySelectorAll('[data-tpl]').forEach(b=>b.addEventListener('click',()=>{
     selectedTemplate=b.dataset.tpl;
     renderTemplates();
@@ -404,14 +483,14 @@ function renderTemplates(){
   if(premium)$('premiumBox').innerHTML='<p class="note">✅ Premium unlocked — all templates, no watermark. Enjoy!</p>';
 }
 
-async function unlockPremium(){
+async function unlockPremium(skipConfirm){
   if(userData.premiumFlyers)return true;
   const balance=Number(userData.balance||0);
   if(balance<PREMIUM_PRICE){
     toast(`You need ${PREMIUM_PRICE} in your wallet to unlock premium. Top up on the Deposit page (bank transfer, confirmed by admin).`,true);
     return false;
   }
-  if(!confirm(`Unlock ALL premium templates forever for ₦${PREMIUM_PRICE} from your wallet balance?\n\nNo watermark on your flyers, ever.`))return false;
+  if(!skipConfirm&&!confirm(`Unlock ALL premium templates forever for ₦${PREMIUM_PRICE} from your wallet balance?\n\nNo watermark on your flyers, ever.`))return false;
   try{
     const newBalance=balance-PREMIUM_PRICE;
     await updateDoc(doc(db,'users',currentUser.uid),{balance:newBalance,premiumFlyers:true});
@@ -426,18 +505,128 @@ async function unlockPremium(){
   }
 }
 
-async function downloadFlyer(){
-  const tpl=getTemplate();
-  if(tpl.premium&&!hasPremiumAccess(tpl)){
-    const ok=await unlockPremium();
-    if(!ok)return;
+const SINGLE_PASS_PRICE=200; // ₦200 removes the watermark on ONE download
+
+async function spendSingleCredit(){
+  const credits=Number(userData.singleCredits||0)-1;
+  await updateDoc(doc(db,'users',currentUser.uid),{singleCredits:credits});
+  userData.singleCredits=credits;
+  tempCleanDownload=true;
+  renderTemplates();
+  return true;
+}
+
+async function buySinglePass(){
+  const balance=Number(userData.balance||0);
+  if(balance<SINGLE_PASS_PRICE){
+    toast('You need ₦'+SINGLE_PASS_PRICE+' in your wallet for a single pass. Top up on the Deposit page (bank transfer, confirmed by admin).',true);
+    return false;
   }
-  drawFlyer();
+  if(!confirm('Buy a single-flyer pass for ₦'+SINGLE_PASS_PRICE+' from your wallet?\n\nIt removes the EasyFlyer mark on ONE download. The ₦500 premium pack is better value if you make flyers often.'))return false;
+  try{
+    const newBalance=balance-SINGLE_PASS_PRICE;
+    const newCredits=Number(userData.singleCredits||0)+1;
+    await updateDoc(doc(db,'users',currentUser.uid),{balance:newBalance,singleCredits:newCredits});
+    userData.balance=newBalance;userData.singleCredits=newCredits;
+    $('balance').textContent=newBalance.toLocaleString();
+    renderTemplates();
+    toast('🎫 Single pass bought — '+newCredits+' available.');
+    return true;
+  }catch(e){
+    toast('Could not buy single pass: '+e.message,true);
+    return false;
+  }
+}
+
+async function useOrBuySinglePass(){
+  const credits=Number(userData.singleCredits||0);
+  if(credits>0){
+    if(!confirm('Use 1 single pass (₦200 credit) to remove the watermark on THIS download?\nPasses available: '+credits))return false;
+    try{return await spendSingleCredit();}
+    catch(e){toast('Could not use pass: '+e.message,true);return false;}
+  }
+  const bought=await buySinglePass();
+  if(!bought)return false;
+  try{return await spendSingleCredit();}
+  catch(e){toast('Pass bought but could not be applied: '+e.message,true);return false;}
+}
+
+// Decides whether this download/share may proceed, and whether it is watermark-free.
+// Sets tempCleanDownload=true when a single pass was spent on this render.
+async function ensureDownloadAccess(tpl){
+  tempCleanDownload=false;
+  if(userData.premiumFlyers)return true;
+  if(tpl.premium){
+    if(confirm('This is a PREMIUM template.\n\nOK = Unlock ALL premium templates forever for ₦'+PREMIUM_PRICE+' (best value).\nCancel = instead use/buy a ₦'+SINGLE_PASS_PRICE+' single pass for this one download.')){
+      return unlockPremium(true);
+    }
+    return useOrBuySinglePass();
+  }
+  // Free template: watermark by default, optional single pass to remove it
+  if(confirm('Remove the EasyFlyer watermark on THIS download with a ₦'+SINGLE_PASS_PRICE+' single pass?\n\nOK = use/buy a pass. Cancel = download free with the small mark.'))return useOrBuySinglePass();
+  return true; // proceed with watermark
+}
+
+function triggerDownload(filename){
   const a=document.createElement('a');
-  a.download='easypay-flyer.png';
+  a.download=filename;
   a.href=canvas.toDataURL('image/png');
   a.click();
+}
+
+async function downloadFlyer(){
+  const tpl=getTemplate();
+  const proceed=await ensureDownloadAccess(tpl);
+  if(!proceed){drawFlyer();return;}
+  drawFlyer();
+  triggerDownload('easypay-flyer.png');
   toast('⬇ Flyer downloaded — post it on WhatsApp Status now!');
+  setTimeout(()=>{tempCleanDownload=false;drawFlyer();},900);
+}
+
+async function downloadAllSizes(){
+  const tpl=getTemplate();
+  const proceed=await ensureDownloadAccess(tpl);
+  if(!proceed){drawFlyer();return;}
+  const sizeSel=$('fSize');
+  const originalSize=sizeSel.value;
+  const sizes=['status','square','portrait'];
+  toast('Preparing all 3 sizes — your browser may ask to allow multiple downloads.');
+  for(const sz of sizes){
+    sizeSel.value=sz;
+    drawFlyer();
+    triggerDownload('easypay-flyer-'+sz+'.png');
+    await new Promise(r=>setTimeout(r,650));
+  }
+  sizeSel.value=originalSize;
+  tempCleanDownload=false;
+  drawFlyer();
+  toast('⬇ All sizes downloaded (Status, Square, Portrait).');
+}
+
+async function publishToGallery(){
+  if(!confirm('Publish this design to the public EasyFlyer gallery?\n\nAnyone can see it — great free advertising for your business. Do not publish designs with private details.'))return;
+  drawFlyer();
+  try{
+    const thumbScale=360/canvas.width;
+    const thumb=document.createElement('canvas');
+    thumb.width=360;thumb.height=Math.round(canvas.height*thumbScale);
+    thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height);
+    const thumbnail=thumb.toDataURL('image/jpeg',0.72);
+    const d=formData();
+    await addDoc(collection(db,'gallery'),{
+      userId:currentUser.uid,
+      username:userData.username||'',
+      business:d.business,
+      headline:d.headline,
+      templateId:selectedTemplate,
+      thumbnail:thumbnail,
+      createdAt:serverTimestamp()
+    });
+    toast('🎉 Published! View it in the Community Gallery.');
+  }catch(e){
+    toast('Could not publish (deploy the latest firestore.rules, then try again): '+e.message,true);
+  }
 }
 
 async function saveDesign(){
@@ -502,12 +691,91 @@ async function loadSaved(){
   }));
 }
 
+
+/* ── Brand Kit: save business details/colours/logo once, reuse on every flyer ── */
+function loadBrandKitIntoForm(kit){
+  if(!kit)return;
+  if(kit.business)$('fBusiness').value=kit.business;
+  if(kit.whatsapp)$('fWhatsapp').value=kit.whatsapp;
+  if(kit.location)$('fLocation').value=kit.location;
+}
+function setPhotoFromSrc(src){
+  const img=new Image();
+  img.onload=()=>{
+    uploadedPhoto=img;
+    $('removePhotoBtn').style.display='';
+    drawFlyer();
+  };
+  img.src=src;
+}
+function fileToSmallDataURL(file,maxSize){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      const scale=Math.min(1,maxSize/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement('canvas');
+      c.width=Math.round(img.naturalWidth*scale)||1;
+      c.height=Math.round(img.naturalHeight*scale)||1;
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg',0.85));
+    };
+    img.onerror=reject;
+    img.src=url;
+  });
+}
+async function saveBrandKit(){
+  const previous=(userData&&userData.brandKit)||{};
+  const kit={
+    business:$('kitBusiness').value.trim()||$('fBusiness').value.trim(),
+    whatsapp:$('kitWhatsapp').value.trim()||$('fWhatsapp').value.trim(),
+    location:$('kitLocation').value.trim()||$('fLocation').value.trim(),
+    colorA:$('kitColorA').value||'#006b35',
+    colorB:$('kitColorB').value||'#00c261',
+    logo:previous.logo||''
+  };
+  const logoFile=$('kitLogo').files&&$('kitLogo').files[0];
+  if(logoFile){
+    try{kit.logo=await fileToSmallDataURL(logoFile,240);}
+    catch(e){toast('Could not read that logo image — saving colours/details only.',true);}
+  }
+  try{
+    await updateDoc(doc(db,'users',currentUser.uid),{brandKit:Object.assign({},kit,{updatedAt:serverTimestamp()})});
+    userData.brandKit=kit;
+    renderTemplates();drawFlyer();
+    toast('🏷 Brand Kit saved! Tap “Apply to this flyer” any time, or open the “My Brand Kit” template.');
+  }catch(e){
+    toast('Could not save Brand Kit: '+e.message,true);
+  }
+}
+function applyBrandKit(){
+  const kit=userData&&userData.brandKit;
+  if(!kit||(!kit.business&&!kit.whatsapp&&!kit.colorA&&!kit.logo))return toast('Save a Brand Kit first, then apply it here.',true);
+  loadBrandKitIntoForm(kit);
+  if(kit.logo)setPhotoFromSrc(kit.logo);
+  selectedTemplate='brand';
+  renderTemplates();drawFlyer();
+  toast('🏷 Brand Kit applied to this flyer.');
+}
+
 onAuthStateChanged(auth,async user=>{
   if(!user){window.location.href='login.html';return}
   currentUser=user;
   const snap=await getDoc(doc(db,'users',user.uid));
   userData=snap.exists()?snap.data():{};
   $('balance').textContent=(userData.balance||0).toLocaleString();
+
+  if(userData.brandKit){
+    const kit=userData.brandKit;
+    if(kit.business)$('kitBusiness').value=kit.business;
+    if(kit.whatsapp)$('kitWhatsapp').value=kit.whatsapp;
+    if(kit.location)$('kitLocation').value=kit.location;
+    if(kit.colorA)$('kitColorA').value=kit.colorA;
+    if(kit.colorB)$('kitColorB').value=kit.colorB;
+    loadBrandKitIntoForm(kit);
+    if(kit.logo)setPhotoFromSrc(kit.logo);
+  }
 
   renderTemplates();
   drawFlyer();
@@ -540,11 +808,10 @@ onAuthStateChanged(auth,async user=>{
   });
   $('shareBtn').addEventListener('click',async()=>{
     const tpl=getTemplate();
-    if(tpl.premium&&!hasPremiumAccess(tpl)){
-      const ok=await unlockPremium();
-      if(!ok)return;
-    }
+    const proceed=await ensureDownloadAccess(tpl);
+    if(!proceed){drawFlyer();return;}
     drawFlyer();
+    setTimeout(()=>{tempCleanDownload=false;drawFlyer();},2500);
     canvas.toBlob(async blob=>{
       if(!blob)return toast('Could not prepare share — try Download instead.',true);
       const file=new File([blob],'easypay-flyer.png',{type:'image/png'});
@@ -558,7 +825,13 @@ onAuthStateChanged(auth,async user=>{
     },'image/png');
   });
   $('saveBtn').addEventListener('click',saveDesign);
-  $('unlockBtn').addEventListener('click',unlockPremium);
+  $('unlockBtn').addEventListener('click',()=>unlockPremium(false));
+  $('bulkBtn').addEventListener('click',downloadAllSizes);
+  $('publishBtn').addEventListener('click',publishToGallery);
+  $('singleBtn').addEventListener('click',buySinglePass);
+  $('saveKitBtn').addEventListener('click',saveBrandKit);
+  $('applyKitBtn').addEventListener('click',applyBrandKit);
+  $('fShowQR').addEventListener('change',drawFlyer);
 });
 </script>
 </body>

@@ -58,3 +58,31 @@ test('related additions: photo upload, price-list mode, headline ideas, share + 
   assert.match(html, /Class & Lessons/);
   assert.match(html, /id="fLocation"/);
 });
+
+test('all related additions: QR, brand kit, gallery, single pass, occasion templates, bulk sizes', () => {
+  const html = read('flyer.html');
+  assert.match(html, /id="fShowQR"/);
+  assert.match(html, /wa\.me/);
+  assert.match(html, /QRCode/);
+  assert.match(html, /id="saveKitBtn"/);
+  assert.match(html, /brandKit/);
+  assert.match(html, /kitColorA/);
+  assert.match(html, /id="publishBtn"/);
+  assert.match(html, /collection\(db,'gallery'\)/);
+  assert.match(html, /SINGLE_PASS_PRICE=200/);
+  assert.match(html, /singleCredits/);
+  assert.match(html, /id="bulkBtn"/);
+  assert.match(html, /easypay-flyer-/);
+  assert.match(html, /Wedding Invite/);
+  assert.match(html, /Church Programme/);
+  assert.match(html, /Burial Tribute/);
+  assert.match(html, /My Brand Kit/);
+
+  const gallery = read('gallery.html');
+  assert.match(gallery, /Community Gallery/);
+  assert.match(gallery, /collection\(db,'gallery'\)/);
+
+  const rules = read('firestore.rules');
+  assert.match(rules, /match \/gallery\/\{galleryId\}/);
+  assert.match(rules, /allow read: if true;/);
+});
