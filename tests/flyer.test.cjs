@@ -41,3 +41,20 @@ test('dashboard links to the flyer maker', () => {
   const html = read('dashboard.html');
   assert.match(html, /flyer\.html/);
 });
+
+test('related additions: photo upload, price-list mode, headline ideas, share + more templates', () => {
+  const html = read('flyer.html');
+  assert.match(html, /type="file" id="fPhoto"/);
+  assert.match(html, /uploadedPhoto/);
+  assert.match(html, /value="pricelist"/);
+  assert.match(html, /Price list \(items &amp; prices\)/);
+  assert.match(html, /HEADLINE_IDEAS/);
+  assert.match(html, /id="ideaBtn"/);
+  assert.match(html, /id="shareBtn"/);
+  assert.match(html, /navigator\.share/);
+  assert.match(html, /Birthday Bash/);
+  assert.match(html, /New Stock Alert/);
+  assert.match(html, /House for Rent/);
+  assert.match(html, /Class & Lessons/);
+  assert.match(html, /id="fLocation"/);
+});

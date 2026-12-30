@@ -316,3 +316,30 @@ meeting users. Owner also has no existing audience yet.
    WhatsApp-status sizing, and Nigerian seller templates/prices in ₦. If free
    users share widely but nobody buys premium, add Paystack later and/or a
    ₦300 "remove watermark for this one flyer" micro-option.
+
+---
+
+## 10. UPDATE 2026-12-30 — EasyFlyer related additions
+
+Added on top of EasyFlyer v1 (all still fully online, no physical interaction):
+- **Product/business photo upload** — circle-cropped photo drawn on the flyer
+  (local file only, never uploaded to a server; price badge overlaps it like a sticker).
+- **Price-list mode** — "Flyer style: Price list" renders the Details box as an
+  item/price panel (one item per line, `Item - ₦price`), for food/data sellers.
+- **Location / offer-valid line** — optional 📍 line above the WhatsApp button.
+- **Headline ideas button** — rotates seller headline presets (sale, new stock, awoof…).
+- **Share button** — Web Share API with the PNG file on supported devices,
+  falls back to download.
+- **4 more templates** (now 10): Birthday Bash (free), New Stock Alert,
+  House for Rent, Class & Lessons (premium pack unchanged at ₦500 one-time).
+- Saved designs now also persist location + flyer style. Tests: 34 passing.
+  (Fixed during this update: an unescaped apostrophe in a headline preset that
+  the module syntax check caught.)
+
+### Related ideas NOT yet built (pick next, if ever)
+- QR code of the seller's WhatsApp chat on the flyer (scan-to-chat).
+- Brand kit: save business name/logo/colours once, auto-fill every flyer.
+- Community gallery: opt-in public showcase of member flyers (free ads for sellers).
+- "Remove watermark for this one flyer — ₦200" micro-payment beside the ₦500 pack.
+- Occasion packs: burial tribute (respectful), church programme, wedding invitation flyer.
+- Bulk sizes export (download status + square in one tap).

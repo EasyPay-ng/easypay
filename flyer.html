@@ -27,6 +27,8 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
 .panel h3{font-size:16px;font-weight:700;margin-bottom:14px}
 .field{margin-bottom:12px}
 .field label{display:block;font-weight:600;font-size:13px;margin-bottom:4px;color:#444}
+.field input,.field select,.field textarea{width:100%;font-family:'Poppins';}
+.field textarea{padding:11px 14px;border:2px solid #e0e8e3;border-radius:10px;font-size:14px;resize:vertical}
 .field input,.field select{width:100%;padding:11px 14px;border:2px solid #e0e8e3;border-radius:10px;font-size:14px;font-family:'Poppins'}
 .field input:focus,.field select:focus{border-color:var(--g1);outline:none;box-shadow:0 0 0 3px rgba(0,159,77,.1)}
 .templates{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -87,11 +89,23 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
       <div class="panel">
         <h3>1 · Your details</h3>
         <div class="field"><label>Business name</label><input type="text" id="fBusiness" value="Ada Fashion House" maxlength="40"></div>
-        <div class="field"><label>Headline (big text)</label><input type="text" id="fHeadline" value="GRAND SALE — UP TO 50% OFF!" maxlength="60"></div>
-        <div class="field"><label>Details / offer</label><input type="text" id="fDetails" value="Ankara, lace & ready-to-wear. New stock just arrived!" maxlength="90"></div>
+        <div class="field"><label>Headline (big text)</label><input type="text" id="fHeadline" value="GRAND SALE — UP TO 50% OFF!" maxlength="60">
+        <button type="button" class="btn btn-ghost" id="ideaBtn" style="width:auto;padding:8px 14px;font-size:12px;margin-top:6px">💡 Give me headline ideas</button></div>
+        <div class="field"><label>Details / offer — or price-list items, one per line</label><textarea id="fDetails" rows="3" maxlength="400">Ankara, lace &amp; ready-to-wear. New stock just arrived!</textarea></div>
         <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <div class="field"><label>Price / badge text</label><input type="text" id="fPrice" value="FROM ₦5,000" maxlength="24"></div>
           <div class="field"><label>WhatsApp number</label><input type="text" id="fWhatsapp" value="0803 000 0000" maxlength="20"></div>
+        </div>
+        <div class="field"><label>Location / offer valid till (optional)</label><input type="text" id="fLocation" placeholder="e.g. Ring Road, Benin City · Offer ends Sunday" maxlength="60"></div>
+        <div class="field"><label>Flyer style</label>
+          <select id="fType">
+            <option value="promo" selected>Promo flyer (photo + headline)</option>
+            <option value="pricelist">Price list (items &amp; prices)</option>
+          </select>
+        </div>
+        <div class="field"><label>Your product/business photo (optional)</label>
+          <input type="file" id="fPhoto" accept="image/*">
+          <button type="button" class="btn btn-ghost" id="removePhotoBtn" style="width:auto;padding:7px 12px;font-size:12px;margin-top:6px;display:none">Remove photo</button>
         </div>
         <div class="field"><label>Flyer size</label>
           <select id="fSize">
@@ -117,6 +131,7 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
       <canvas id="flyerCanvas" width="720" height="1280"></canvas>
       <div class="btn-row">
         <button class="btn btn-green" id="downloadBtn">⬇ Download Flyer</button>
+        <button class="btn btn-ghost" id="shareBtn" style="width:auto">Share</button>
         <button class="btn btn-ghost" id="saveBtn" style="width:auto">Save Design</button>
       </div>
       <p class="note">Free flyers carry a small “Made with EasyFlyer” mark at the bottom — share it and new sellers will find us through you.</p>
@@ -151,7 +166,26 @@ const TEMPLATES=[
   {id:'royal',name:'Royal Gold',premium:true,bgA:'#2a1454',bgB:'#6a1b9a',accent:'#ffd54f',badge:'#ffd54f',badgeText:'#2a1454',text:'#ffffff',sub:'#e1bee7',swatch:'linear-gradient(135deg,#2a1454,#6a1b9a)'},
   {id:'food',name:'Fresh Food',premium:true,bgA:'#1b5e20',bgB:'#7cb342',accent:'#fff59d',badge:'#ff9800',badgeText:'#ffffff',text:'#ffffff',sub:'#dcedc8',swatch:'linear-gradient(135deg,#1b5e20,#7cb342)'},
   {id:'tech',name:'Tech Dark',premium:true,bgA:'#0d1b3e',bgB:'#1565c0',accent:'#40c4ff',badge:'#40c4ff',badgeText:'#0d1b4e',text:'#ffffff',sub:'#bbdefb',swatch:'linear-gradient(135deg,#0d1b3e,#1565c0)'},
-  {id:'salon',name:'Salon Glow',premium:true,bgA:'#880e4f',bgB:'#f06292',accent:'#ffe082',badge:'#ffe082',badgeText:'#880e4f',text:'#ffffff',sub:'#f8bbd0',swatch:'linear-gradient(135deg,#880e4f,#f06292)'}
+  {id:'salon',name:'Salon Glow',premium:true,bgA:'#880e4f',bgB:'#f06292',accent:'#ffe082',badge:'#ffe082',badgeText:'#880e4f',text:'#ffffff',sub:'#f8bbd0',swatch:'linear-gradient(135deg,#880e4f,#f06292)'},
+  {id:'birthday',name:'Birthday Bash',premium:false,bgA:'#7b1fa2',bgB:'#e91e63',accent:'#fff59d',badge:'#ffffff',badgeText:'#c2185b',text:'#ffffff',sub:'#f8bbd0',swatch:'linear-gradient(135deg,#7b1fa2,#e91e63)'},
+  {id:'newstock',name:'New Stock Alert',premium:true,bgA:'#004d40',bgB:'#009688',accent:'#a7ffeb',badge:'#ff9800',badgeText:'#ffffff',text:'#ffffff',sub:'#b2dfdb',swatch:'linear-gradient(135deg,#004d40,#009688)'},
+  {id:'rent',name:'House for Rent',premium:true,bgA:'#263238',bgB:'#607d8b',accent:'#80deea',badge:'#ffd54f',badgeText:'#263238',text:'#ffffff',sub:'#cfd8dc',swatch:'linear-gradient(135deg,#263238,#607d8b)'},
+  {id:'lesson',name:'Class & Lessons',premium:true,bgA:'#1a237e',bgB:'#3949ab',accent:'#82b1ff',badge:'#ff4081',badgeText:'#ffffff',text:'#ffffff',sub:'#c5cae9',swatch:'linear-gradient(135deg,#1a237e,#3949ab)'}
+];
+
+const HEADLINE_IDEAS=[
+  'GRAND SALE — UP TO 50% OFF!',
+  'NEW STOCK JUST ARRIVED!',
+  'BUY NOW, WHILE STOCK LASTS!',
+  'SPECIAL OFFER FOR THIS WEEK ONLY!',
+  "AWOOF PRICES — DON'T MISS OUT!",
+  'WE ARE OPEN — COME AND SEE!',
+  'BEST PRICE IN TOWN, GUARANTEED!',
+  'ORDER TODAY, DELIVERY TOMORROW!',
+  'FLASH SALE — TODAY ONLY!',
+  'QUALITY YOU CAN TRUST!',
+  'HURRY! OFFER ENDS SOON!',
+  'YOUR SATISFACTION IS OUR PRIORITY!'
 ];
 
 const SIZES={
@@ -163,6 +197,8 @@ const SIZES={
 let currentUser=null,userData={};
 let selectedTemplate='classic';
 let myFlyers=[];
+let uploadedPhoto=null;
+const photoImgEl=new Image();
 
 const canvas=document.getElementById('flyerCanvas');
 const ctx=canvas.getContext('2d');
@@ -182,6 +218,8 @@ function formData(){
     details:$('fDetails').value.trim(),
     price:$('fPrice').value.trim(),
     whatsapp:$('fWhatsapp').value.trim(),
+    location:$('fLocation').value.trim(),
+    type:$('fType').value,
     size:$('fSize').value
   };
 }
@@ -247,17 +285,67 @@ function drawFlyer(){
   y+=H*.075;
   y=drawWrapped(headline,cx,y+hSize*.45,W*.82,hSize*1.18,4);
 
-  // Details
-  if(d.details){
+  // Details (promo mode only — price-list mode draws the list below instead)
+  if(d.details&&d.type!=='pricelist'){
     ctx.fillStyle=tpl.sub;
     ctx.font=`500 ${Math.round(W*.04)}px Poppins, sans-serif`;
     y+=H*.045;
     y=drawWrapped(d.details,cx,y+W*.025,W*.78,W*.056,3);
   }
 
-  // Price badge (circle, lower right area)
-  if(d.price){
-    const bx=W*.72,by=Math.min(y+H*.09,H*.66),br=W*.20;
+  // Product/business photo (circle, promo mode)
+  const hasPhoto=uploadedPhoto&&uploadedPhoto.complete&&uploadedPhoto.naturalWidth>0&&d.type!=='pricelist';
+  let photoCx=cx,photoCy=0,photoR=0;
+  if(hasPhoto){
+    photoR=Math.min(W*.23,H*.135);
+    photoCy=y+H*.03+photoR;
+    ctx.save();
+    ctx.beginPath();ctx.arc(photoCx,photoCy,photoR,0,Math.PI*2);ctx.clip();
+    const scale=Math.max((photoR*2)/uploadedPhoto.naturalWidth,(photoR*2)/uploadedPhoto.naturalHeight);
+    const dw=uploadedPhoto.naturalWidth*scale,dh=uploadedPhoto.naturalHeight*scale;
+    ctx.drawImage(uploadedPhoto,photoCx-dw/2,photoCy-dh/2,dw,dh);
+    ctx.restore();
+    ctx.beginPath();ctx.arc(photoCx,photoCy,photoR,0,Math.PI*2);
+    ctx.lineWidth=Math.max(3,W*.008);ctx.strokeStyle=tpl.accent;ctx.stroke();
+    y=photoCy+photoR;
+  }
+
+  // Price list (items & prices panel)
+  if(d.type==='pricelist'){
+    const lines=String(d.details||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,9);
+    const panelX=W*.10,panelW=W*.80,panelY=y+H*.035,rowH=H*.048;
+    const panelH=Math.max(rowH*2,lines.length*rowH+H*.03);
+    ctx.beginPath();ctx.roundRect(panelX,panelY,panelW,panelH,18);
+    ctx.fillStyle='rgba(255,255,255,.16)';ctx.fill();
+    ctx.strokeStyle=tpl.accent;ctx.globalAlpha=.5;ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
+    ctx.font=`600 ${Math.round(W*.038)}px Poppins, sans-serif`;
+    if(!lines.length){
+      ctx.fillStyle=tpl.sub;
+      ctx.fillText('Add items in the Details box, one per line',cx,panelY+panelH/2,W*.9);
+    }
+    lines.forEach((line,i)=>{
+      const sep=line.lastIndexOf(' - ');
+      const itemName=sep>0?line.slice(0,sep):line;
+      const itemPrice=sep>0?line.slice(sep+3):'';
+      const ry=panelY+H*.03+rowH*(i+.5);
+      ctx.fillStyle=tpl.text;ctx.textAlign='left';
+      ctx.fillText(itemName,panelX+W*.05,ry,panelW*.58);
+      ctx.textAlign='right';ctx.fillStyle=tpl.accent;
+      ctx.fillText(itemPrice,panelX+panelW-W*.05,ry,panelW*.32);
+      ctx.textAlign='center';
+      if(i<lines.length-1){
+        ctx.save();ctx.globalAlpha=.25;ctx.strokeStyle='#ffffff';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(panelX+W*.05,ry+rowH/2);ctx.lineTo(panelX+panelW-W*.05,ry+rowH/2);ctx.stroke();ctx.restore();
+      }
+    });
+    y=panelY+panelH;
+  }
+
+  // Price badge (circle, lower right area; overlaps the photo like a sticker when present)
+  if(d.price&&d.type!=='pricelist'){
+    const bx=hasPhoto?photoCx+photoR*.78:W*.72;
+    const by=hasPhoto?photoCy+photoR*.55:Math.min(y+H*.09,H*.66);
+    const br=W*.20;
     ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);
     ctx.fillStyle=tpl.badge;ctx.fill();
     ctx.lineWidth=Math.max(3,W*.008);ctx.strokeStyle=tpl.accent;ctx.stroke();
@@ -265,6 +353,13 @@ function drawFlyer(){
     const pSize=String(d.price).length>10?W*.042:W*.052;
     ctx.font=`800 ${pSize}px Poppins, sans-serif`;
     drawWrapped(String(d.price).toUpperCase(),bx,by-pSize*.3,br*1.55,pSize*1.15,2);
+  }
+
+  // Location / offer-valid line
+  if(d.location){
+    ctx.fillStyle=tpl.sub;
+    ctx.font=`600 ${Math.round(W*.034)}px Poppins, sans-serif`;
+    ctx.fillText('📍 '+d.location,cx,H*.775,W*.84);
   }
 
   // WhatsApp pill (bottom)
@@ -353,7 +448,7 @@ async function saveDesign(){
       username:userData.username||'',
       templateId:selectedTemplate,
       size:d.size,
-      business:d.business,headline:d.headline,details:d.details,price:d.price,whatsapp:d.whatsapp,
+      business:d.business,headline:d.headline,details:d.details,price:d.price,whatsapp:d.whatsapp,location:d.location,type:d.type,
       createdAt:serverTimestamp()
     });
     toast('Design saved 💾 Load it anytime from “My Saved Designs”.');
@@ -390,6 +485,8 @@ async function loadSaved(){
     $('fBusiness').value=f.business||'';$('fHeadline').value=f.headline||'';
     $('fDetails').value=f.details||'';$('fPrice').value=f.price||'';
     $('fWhatsapp').value=f.whatsapp||'';$('fSize').value=f.size||'status';
+    if($('fLocation'))$('fLocation').value=f.location||'';
+    if($('fType')&&f.type)$('fType').value=f.type;
     selectedTemplate=f.templateId||'classic';
     renderTemplates();drawFlyer();
     window.scrollTo({top:0,behavior:'smooth'});
@@ -417,11 +514,49 @@ onAuthStateChanged(auth,async user=>{
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>drawFlyer());
   await loadSaved();
 
-  ['fBusiness','fHeadline','fDetails','fPrice','fWhatsapp','fSize'].forEach(id=>{
+  ['fBusiness','fHeadline','fDetails','fPrice','fWhatsapp','fSize','fLocation','fType'].forEach(id=>{
     $(id).addEventListener('input',drawFlyer);
     $(id).addEventListener('change',drawFlyer);
   });
   $('downloadBtn').addEventListener('click',downloadFlyer);
+  $('ideaBtn').addEventListener('click',()=>{
+    let pick=HEADLINE_IDEAS[Math.floor(Math.random()*HEADLINE_IDEAS.length)];
+    if(pick===$('fHeadline').value)pick=HEADLINE_IDEAS[(HEADLINE_IDEAS.indexOf(pick)+1)%HEADLINE_IDEAS.length];
+    $('fHeadline').value=pick;drawFlyer();
+  });
+  $('fPhoto').addEventListener('change',e=>{
+    const file=e.target.files&&e.target.files[0];
+    if(!file)return;
+    photoImgEl.onload=()=>{
+      uploadedPhoto=photoImgEl;
+      $('removePhotoBtn').style.display='';
+      drawFlyer();
+      toast('Photo added 📸');
+    };
+    photoImgEl.src=URL.createObjectURL(file);
+  });
+  $('removePhotoBtn').addEventListener('click',()=>{
+    uploadedPhoto=null;$('fPhoto').value='';$('removePhotoBtn').style.display='none';drawFlyer();
+  });
+  $('shareBtn').addEventListener('click',async()=>{
+    const tpl=getTemplate();
+    if(tpl.premium&&!hasPremiumAccess(tpl)){
+      const ok=await unlockPremium();
+      if(!ok)return;
+    }
+    drawFlyer();
+    canvas.toBlob(async blob=>{
+      if(!blob)return toast('Could not prepare share — try Download instead.',true);
+      const file=new File([blob],'easypay-flyer.png',{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file],title:'My flyer',text:'Made with EasyFlyer by EasyPay'});}
+        catch(e){/* user cancelled */}
+      }else{
+        const a=document.createElement('a');a.download='easypay-flyer.png';a.href=canvas.toDataURL('image/png');a.click();
+        toast('Sharing is not supported on this device/browser — flyer downloaded instead. You can post it from your gallery.');
+      }
+    },'image/png');
+  });
   $('saveBtn').addEventListener('click',saveDesign);
   $('unlockBtn').addEventListener('click',unlockPremium);
 });
