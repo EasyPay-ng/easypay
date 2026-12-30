@@ -273,3 +273,103 @@ every round**. The fixed template circles from v1 are replaced by real teams:
   as “position just taken — pick another”.
 - Admins manage teams they own/are in; there is no global admin team-moderation
   screen yet (phase 2).
+
+---
+
+## 9. UPDATE 2026-12-30 — Owner constraint: fully online, no physical interaction → EasyFlyer
+
+Owner rejected the savings-club-only direction and all subscription/ledger ideas,
+and clarified: **"just not related to me physically interacting"** — the product
+must be fully online, self-serve, with no face-to-face selling, deliveries or
+meeting users. Owner also has no existing audience yet.
+
+### Chosen direction: EasyFlyer (WhatsApp status / Instagram flyer maker)
+- `flyer.html` (new): type business name/headline/details/price/WhatsApp number,
+  pick a template, live canvas preview, download PNG in WhatsApp Status (9:16),
+  Instagram square (1:1) or portrait (4:5) sizes. Designs can be saved/reloaded/
+  deleted (`flyers` Firestore collection, owner-only rules added).
+- Templates: 2 free (Classic Green, Big Sale Alert) + 4 premium (Royal Gold,
+  Fresh Food, Tech Dark, Salon Glow). Premium preview is free; downloading a
+  premium flyer offers a **one-time ₦500 unlock of ALL premium templates**
+  charged from the member's EasyPay wallet (`premiumFlyers` flag, no watermark
+  ever after). Top-ups reuse the existing bank-transfer + admin-approval deposit flow.
+- Free downloads carry a small "Made with EasyFlyer by EasyPay" mark — every
+  shared status is an advert, which is how a no-audience product gets its first
+  users (sellers sharing flyers in WhatsApp/IG). Owner promotes only online
+  (posts flyer demos in seller groups / on status), never in person.
+- `index.html` is now the EasyFlyer landing page; dashboard's third quick action
+  is now **Flyers**, linking to the maker. Savings Club / ajo code remains in place
+  underneath (not deleted) so the pivot is reversible.
+- Tests: `tests/flyer.test.cjs` (templates, ₦500 wallet unlock, canvas download,
+  owner-scoped saved designs, homepage/dashboard links). Suite: 33 passing.
+
+### Owner next steps for EasyFlyer
+1. Deploy latest rules again: `firebase deploy --only firestore:rules`
+   (adds the `flyers` collection; without it, "Save Design" will fail — downloading
+   still works).
+2. Do the earlier owner checklist (own deposit account in `deposit.html`, own
+   WhatsApp number, Firebase ownership) — wallet top-ups fund premium unlocks.
+3. Make 3 demo flyers for popular seller types (food seller, fashion, data seller),
+   post them in 2–3 online seller WhatsApp/Telegram groups with the line
+   "Make yours free — link in bio", and pin your own EasyFlyer link on your status.
+4. Honest competition note: Canva is free — EasyFlyer wins on speed (1 minute),
+   WhatsApp-status sizing, and Nigerian seller templates/prices in ₦. If free
+   users share widely but nobody buys premium, add Paystack later and/or a
+   ₦300 "remove watermark for this one flyer" micro-option.
+
+---
+
+## 10. UPDATE 2026-12-30 — EasyFlyer related additions
+
+Added on top of EasyFlyer v1 (all still fully online, no physical interaction):
+- **Product/business photo upload** — circle-cropped photo drawn on the flyer
+  (local file only, never uploaded to a server; price badge overlaps it like a sticker).
+- **Price-list mode** — "Flyer style: Price list" renders the Details box as an
+  item/price panel (one item per line, `Item - ₦price`), for food/data sellers.
+- **Location / offer-valid line** — optional 📍 line above the WhatsApp button.
+- **Headline ideas button** — rotates seller headline presets (sale, new stock, awoof…).
+- **Share button** — Web Share API with the PNG file on supported devices,
+  falls back to download.
+- **4 more templates** (now 10): Birthday Bash (free), New Stock Alert,
+  House for Rent, Class & Lessons (premium pack unchanged at ₦500 one-time).
+- Saved designs now also persist location + flyer style. Tests: 34 passing.
+  (Fixed during this update: an unescaped apostrophe in a headline preset that
+  the module syntax check caught.)
+
+### Related ideas NOT yet built (pick next, if ever)
+- QR code of the seller's WhatsApp chat on the flyer (scan-to-chat).
+- Brand kit: save business name/logo/colours once, auto-fill every flyer.
+- Community gallery: opt-in public showcase of member flyers (free ads for sellers).
+- "Remove watermark for this one flyer — ₦200" micro-payment beside the ₦500 pack.
+- Occasion packs: burial tribute (respectful), church programme, wedding invitation flyer.
+- Bulk sizes export (download status + square in one tap).
+
+---
+
+## 11. UPDATE 2026-12-30 — EasyFlyer: all related additions built
+
+Owner said "add all" for the related-features list. Built in `flyer.html` (+ `gallery.html`):
+
+- **WhatsApp QR code** — optional toggle (on by default); draws a scan-to-chat QR
+  (wa.me link, 0→234 normalisation) in the flyer's top-right corner using the
+  qrcodejs library (cdnjs). If the library is unavailable/blocked, the flyer
+  simply renders without a QR (graceful fallback).
+- **Brand Kit** — business name, WhatsApp, location, two brand colours and a logo
+  (resized locally to a small JPEG data URL) saved once on the user doc
+  (`brandKit`). Auto-fills the form on every login; "Apply to this flyer" fills
+  the form, sets the logo as the photo and selects the new **My Brand Kit**
+  template, whose background uses the saved colours.
+- **Community Gallery** (`gallery.html`, public) — "Publish to Gallery" stores a
+  JPEG thumbnail + business/headline/template in the new `gallery` collection.
+  Rules: public read, owner-only create/delete. Homepage hero links to it.
+- **Single-flyer pass — ₦200** — `singleCredits` on the user doc. At download/share
+  (and bulk export) non-premium users are offered: ₦500 all-premium unlock, or a
+  ₦200 single pass (buy-or-spend logic in `ensureDownloadAccess`), or proceed
+  watermarked on free templates. The pass renders that one download watermark-free.
+- **Occasion templates** (all premium pack): Wedding Invite, Church Programme,
+  Burial Tribute (muted/respectful). Template count: 14 (3 free + brand kit free).
+- **Download All Sizes** — renders Status + Square + Portrait in one tap
+  (one access check for the batch; browsers may ask to allow multiple downloads).
+
+Tests: `tests/flyer.test.cjs` extended; suite 35 passing, all module scripts parse.
+Owner reminder (unchanged): deploy `firestore.rules` again for gallery + saved designs.
