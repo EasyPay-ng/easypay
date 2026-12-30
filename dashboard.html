@@ -90,6 +90,65 @@ header h2{
 }
 .action-btn span{font-size:12px;font-weight:600;color:#444}
 
+async function loadDashboardTeams(user,data){
+  const wrap=document.getElementById('teamsSection');
+  if(!wrap)return;
+  let teams=[];
+  try{
+    const snap=await getDocs(query(collection(db,'teams'),where('memberIds','array-contains',user.uid)));
+    snap.forEach(d=>teams.push({id:d.id,...d.data()}));
+  }catch(e){
+    console.error('Could not load ajo teams (deploy new firestore.rules if this persists):',e);
+  }
+
+  if(!teams.length){
+    // Legacy single-circle record from the previous version
+    if(data.ajoCircle){
+      const a=data.ajoCircle;
+      wrap.innerHTML=`
+        <div class="section-title">🤝 My Ajo Circle</div>
+        <div class="stats">
+          <div class="stat-card"><div class="card-label">Circle</div><div class="card-value">${a.name}</div></div>
+          <div class="stat-card"><div class="card-label">Pot each round</div><div class="card-value green">₦${Number(a.potAmount||0).toLocaleString()}</div></div>
+          <div class="stat-card"><div class="card-label">Contribution</div><div class="card-value">₦${Number(a.contribution||0).toLocaleString()}</div><div class="days-text">${a.cycleDays?`every ${a.cycleDays} days`:a.frequency||''} · ${a.members} members</div></div>
+          <div class="stat-card"><div class="card-label">My slot</div><div class="card-value" style="font-size:15px">${a.slot||'Pending confirmation'}</div></div>
+        </div>
+        <div style="margin:12px 16px"><button class="no-plan-btn" onclick="location.href='invest.html#teamsAnchor'">Create or join a team →</button></div>`;
+    }
+    return;
+  }
+
+  const memberLists={};
+  await Promise.all(teams.map(async t=>{
+    try{
+      const ms=await getDocs(collection(db,'teams',t.id,'members'));
+      const list=[]; ms.forEach(d=>list.push(d.data()));
+      list.sort((x,y)=>(x.position||0)-(y.position||0));
+      memberLists[t.id]=list;
+    }catch(e){memberLists[t.id]=[];}
+  }));
+
+  wrap.innerHTML=`<div class="section-title">🤝 My Ajo Teams</div>`+teams.map(t=>{
+    const members=memberLists[t.id]||[];
+    const mine=members.find(m=>m.uid===user.uid);
+    const packed=members.filter(m=>m.packed).length;
+    const next=members.find(m=>!m.packed);
+    const status=t.status==='active'?'Active':t.status==='completed'?'Completed':'Forming';
+    const progress=t.status==='active'
+      ?`<div class="days-text">${packed} of ${t.startedMembers||members.length} packed${next?` · next: #${next.position} ${next.username||''}`:''}</div>`
+      :t.status==='completed'
+        ?`<div class="days-text">✅ Everyone has packed once</div>`
+        :`<div class="days-text">${members.length} of ${t.targetMembers} joined · ${mine?`you are #${mine.position}`:''}</div>`;
+    return `
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat-card"><div class="card-label">Team (${status})</div><div class="card-value" style="font-size:16px">${t.name}</div><div class="days-text">every ${t.cycleDays} days · one packs each round</div></div>
+      <div class="stat-card"><div class="card-label">Pot each round</div><div class="card-value green">₦${Number(t.potAmount||0).toLocaleString()}</div><div class="days-text">${t.targetMembers} members × ₦${Number(t.contribution||0).toLocaleString()}</div></div>
+      <div class="stat-card"><div class="card-label">My position</div><div class="card-value">${mine?('#'+mine.position):'—'}</div>${progress}</div>
+    </div>`;
+  }).join('')+`
+    <div style="margin:4px 16px 0"><button class="no-plan-btn" onclick="location.href='invest.html#teamsAnchor'">Manage my teams →</button></div>`;
+}
+
 /* CAROUSEL */
 .carousel{margin:12px 16px;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);position:relative}
 .carousel-slide{width:100%;min-height:170px;display:none;flex-direction:column;justify-content:center;gap:8px;padding:24px;text-align:center;background:linear-gradient(135deg,#e8f5e9,#c8e6c9)}
@@ -258,6 +317,8 @@ header h2{
 
 <div id="investmentSection"></div>
 
+<div id="teamsSection"></div>
+
 <div class="bottom-nav">
   <div onclick="location.href='index.html'">
     <span class="nav-icon">🏠</span><span>Home</span>
@@ -298,7 +359,7 @@ header h2{
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,updateDoc,deleteField}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import{getFirestore,doc,getDoc,updateDoc,deleteField,collection,getDocs,query,where}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig={
   apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
@@ -334,6 +395,7 @@ async function initAuth(){
     // from nothing and has been removed — balances only change when the member's
     // own deposit is approved, or they move their own savings.
     updateUI(data);
+    loadDashboardTeams(user,data);
   });
 }
 initAuth();
@@ -418,19 +480,8 @@ function updateUI(data){
       </div>`;
   }
 
-  // ── Ajo circle ──
+  // Ajo teams are rendered by loadDashboardTeams() below (supports multiple teams).
   let ajoHtml='';
-  if(data.ajoCircle){
-    const a=data.ajoCircle;
-    ajoHtml=`
-    <div class="section-title">🤝 My Ajo Circle</div>
-    <div class="stats">
-      <div class="stat-card"><div class="card-label">Circle</div><div class="card-value">${a.name}</div></div>
-      <div class="stat-card"><div class="card-label">Pot each round</div><div class="card-value green">₦${Number(a.potAmount||0).toLocaleString()}</div></div>
-      <div class="stat-card"><div class="card-label">My contribution</div><div class="card-value">₦${Number(a.contribution||0).toLocaleString()}</div><div class="days-text">${freqLabel(a.frequency)} · ${a.members} members</div></div>
-      <div class="stat-card"><div class="card-label">My slot</div><div class="card-value" style="font-size:15px">${a.slot||'Pending admin confirmation'}</div></div>
-    </div>`;
-  }
 
   section.innerHTML=`<div class="section-title">My Savings</div><div class="stats">${cards}</div>`+ajoHtml;
 
@@ -451,6 +502,65 @@ function updateUI(data){
       setTimeout(()=>location.reload(),1000);
     };
   }
+}
+
+async function loadDashboardTeams(user,data){
+  const wrap=document.getElementById('teamsSection');
+  if(!wrap)return;
+  let teams=[];
+  try{
+    const snap=await getDocs(query(collection(db,'teams'),where('memberIds','array-contains',user.uid)));
+    snap.forEach(d=>teams.push({id:d.id,...d.data()}));
+  }catch(e){
+    console.error('Could not load ajo teams (deploy new firestore.rules if this persists):',e);
+  }
+
+  if(!teams.length){
+    // Legacy single-circle record from the previous version
+    if(data.ajoCircle){
+      const a=data.ajoCircle;
+      wrap.innerHTML=`
+        <div class="section-title">🤝 My Ajo Circle</div>
+        <div class="stats">
+          <div class="stat-card"><div class="card-label">Circle</div><div class="card-value">${a.name}</div></div>
+          <div class="stat-card"><div class="card-label">Pot each round</div><div class="card-value green">₦${Number(a.potAmount||0).toLocaleString()}</div></div>
+          <div class="stat-card"><div class="card-label">Contribution</div><div class="card-value">₦${Number(a.contribution||0).toLocaleString()}</div><div class="days-text">${a.cycleDays?`every ${a.cycleDays} days`:a.frequency||''} · ${a.members} members</div></div>
+          <div class="stat-card"><div class="card-label">My slot</div><div class="card-value" style="font-size:15px">${a.slot||'Pending confirmation'}</div></div>
+        </div>
+        <div style="margin:12px 16px"><button class="no-plan-btn" onclick="location.href='invest.html#teamsAnchor'">Create or join a team →</button></div>`;
+    }
+    return;
+  }
+
+  const memberLists={};
+  await Promise.all(teams.map(async t=>{
+    try{
+      const ms=await getDocs(collection(db,'teams',t.id,'members'));
+      const list=[]; ms.forEach(d=>list.push(d.data()));
+      list.sort((x,y)=>(x.position||0)-(y.position||0));
+      memberLists[t.id]=list;
+    }catch(e){memberLists[t.id]=[];}
+  }));
+
+  wrap.innerHTML=`<div class="section-title">🤝 My Ajo Teams</div>`+teams.map(t=>{
+    const members=memberLists[t.id]||[];
+    const mine=members.find(m=>m.uid===user.uid);
+    const packed=members.filter(m=>m.packed).length;
+    const next=members.find(m=>!m.packed);
+    const status=t.status==='active'?'Active':t.status==='completed'?'Completed':'Forming';
+    const progress=t.status==='active'
+      ?`<div class="days-text">${packed} of ${t.startedMembers||members.length} packed${next?` · next: #${next.position} ${next.username||''}`:''}</div>`
+      :t.status==='completed'
+        ?`<div class="days-text">✅ Everyone has packed once</div>`
+        :`<div class="days-text">${members.length} of ${t.targetMembers} joined · ${mine?`you are #${mine.position}`:''}</div>`;
+    return `
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat-card"><div class="card-label">Team (${status})</div><div class="card-value" style="font-size:16px">${t.name}</div><div class="days-text">every ${t.cycleDays} days · one packs each round</div></div>
+      <div class="stat-card"><div class="card-label">Pot each round</div><div class="card-value green">₦${Number(t.potAmount||0).toLocaleString()}</div><div class="days-text">${t.targetMembers} members × ₦${Number(t.contribution||0).toLocaleString()}</div></div>
+      <div class="stat-card"><div class="card-label">My position</div><div class="card-value">${mine?('#'+mine.position):'—'}</div>${progress}</div>
+    </div>`;
+  }).join('')+`
+    <div style="margin:4px 16px 0"><button class="no-plan-btn" onclick="location.href='invest.html#teamsAnchor'">Manage my teams →</button></div>`;
 }
 
 /* CAROUSEL */

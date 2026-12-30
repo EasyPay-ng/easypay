@@ -35,7 +35,7 @@ test('deposit page forces the owner to add their own account before launch', () 
 test('savings goals and ajo circles replace the old investment plans', () => {
   const invest = read('invest.html');
   assert.match(invest, /Savings Goals/);
-  assert.match(invest, /Ajo Circles/);
+  assert.match(invest, /Ajo Teams/);
   assert.match(invest, /savingGoal/);
   assert.match(invest, /ajoCircle/);
   assert.doesNotMatch(invest, /totalExpected/);
@@ -45,4 +45,22 @@ test('dashboard returns old-plan principal only, with an honest wind-down notice
   const dash = read('dashboard.html');
   assert.match(dash, /old investment plan has ended/);
   assert.match(dash, /No earnings will be added/);
+});
+
+test('ajo teams support user-created 7/14/30-day contribution cycles', () => {
+  const invest = read('invest.html');
+  assert.match(invest, /data-days="7"/);
+  assert.match(invest, /data-days="14"/);
+  assert.match(invest, /data-days="30"/);
+  assert.match(invest, /CYCLE_DAYS=\[7,14,30\]/);
+  assert.match(invest, /Create an Ajo Team/);
+  assert.match(invest, /collection\(db,'teams'\)/);
+  assert.match(invest, /'members'/);
+  assert.match(invest, /markPacked|Mark #/);
+  assert.doesNotMatch(invest, /Ajo-5 Daily|Ajo-10 Daily/);
+
+  const rules = read('firestore.rules');
+  assert.match(rules, /match \/teams\/\{teamId\}/);
+  assert.match(rules, /cycleDays in \[7, 14, 30\]/);
+  assert.match(rules, /match \/members\/\{memberUid\}/);
 });

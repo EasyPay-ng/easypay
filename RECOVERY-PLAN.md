@@ -222,3 +222,54 @@ The rebuild is done in this branch. Tests: `node --test tests/*.test.cjs` → 28
   bank-transfer + admin approval, as before.
 - Firebase config is still duplicated in each page (kept intentionally so the
   existing test harness continues to work); consolidate in a later refactor.
+
+---
+
+## 8. UPDATE 2026-12-30 — User-created Ajo Teams (7 / 14 / 30-day cycles)
+
+Owner clarified the intended model: **contribution teams** where users create the
+team, members contribute on a cycle, and **one member packs (receives) the pot
+every round**. The fixed template circles from v1 are replaced by real teams:
+
+### How it works now
+- **Create a team** (`invest.html` → “Create an Ajo Team”): team name, team size
+  (2–20 members), contribution per round (₦), cycle length — **7, 14 or 30 days** —
+  and the creator's own packing position. Live preview shows the pot
+  (members × contribution) and total cycle length (members × cycle days).
+- **Invite members:** “Copy Invite Link” produces `invest.html?join=TEAMID`;
+  opening it jumps straight to the join dialog for that team.
+- **Join a team:** browse open (forming) teams, or use an invite link, and pick a
+  free position (1…team size). Your position = the round in which you pack.
+- **Start the team** (creator/admin, from “My Teams”): requires ≥2 members and
+  positions running 1…N with no gaps. The pot is recalculated from the members
+  who actually start, so starting early with fewer members than target is safe.
+- **Packing rounds:** while active, the creator/admin taps
+  “Mark #n … as packed — ₦pot” after actually handing over/transferring the money.
+  The member is recorded as packed, progress (x of N packed + who is next) shows
+  on the team card and on each member's dashboard, and the team completes when
+  everyone has packed once.
+- **Leave team:** members can leave a not-yet-started team (freeing their position);
+  a sole-member owner leaving deletes the empty team.
+- **Dashboard** (`dashboard.html` → “My Ajo Teams”): every team the member belongs
+  to, with pot, cycle, their position, joined count, and packing progress.
+  Members can belong to several teams; the old single `ajoCircle` field is kept
+  as a denormalised shortcut for the admin panels.
+
+### Data & rules
+- New Firestore collection `teams/{teamId}` + `members/{uid}` subcollection
+  (position, username, packed flag). `memberIds` array on the team doc powers
+  “my teams” queries and prevents double-joining.
+- `firestore.rules` updated: signed-in users can browse/join; only the team
+  owner/admin can change team terms, start the team, or record packing; a joining
+  member may only append themselves to `memberIds`. Cycle must be 7, 14 or 30.
+- **Deploy the rules again** (`firebase deploy --only firestore:rules`) or team
+  creation will fail against the live project (the page shows a hint if so).
+
+### Honest limits (unchanged in spirit)
+- Money still moves outside the app (bank transfer / cash among members, as with
+  traditional ajo); EasyPay records who should pack, in what order, and when the
+  owner confirms it happened. No automatic payouts, no held funds, no returns.
+- Positions are first-come by chosen slot; races on the last free slot resolve
+  as “position just taken — pick another”.
+- Admins manage teams they own/are in; there is no global admin team-moderation
+  screen yet (phase 2).
