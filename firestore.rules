@@ -17,6 +17,7 @@ rules_version = '2';
 //   /gallery/{galleryId}          – published flyers (public read)
 //   /publicProfiles/{username}    – public sender-facing profile mirror
 //   /messages/{id}                – anonymous ask messages
+//   /quizScores/{id}              – trivia leaderboard scores
 //   /teams/{teamId}               – ajo teams (7/14/30-day cycles)
 //   /teams/{teamId}/members/{uid} – team positions; one member packs per round
 //
@@ -161,6 +162,17 @@ service cloud.firestore {
         request.resource.data.headline is string && request.resource.data.headline.size() <= 120;
       allow update, delete: if isSignedIn() &&
         (resource.data.userId == request.auth.uid || isPrivileged());
+    }
+
+    // ── Quiz Scores (Naija Trivia leaderboard) ──
+    match /quizScores/{scoreId} {
+      allow read: if true;
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.score is number && request.resource.data.score >= 0 &&
+        request.resource.data.score <= 100000;
+      allow update, delete: if isPrivileged() ||
+        (isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
     // ── Public Profiles (public mirror of a user, for EasyPay Ask) ──

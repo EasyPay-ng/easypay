@@ -446,3 +446,28 @@ mirror from EasyPay Ask:
 - Tests: `tests/bio.test.cjs`; suite 42 passing, all module scripts parse.
   (One test-file regex escaping bug was caught by the suite and fixed — product code unaffected.)
 - Go-live: deploy latest `firestore.rules` (links cap) as usual.
+
+---
+
+## 15. UPDATE 2026-12-30 — Something different again: Naija Trivia game
+
+Owner asked for "something else / something different" after the Ask + Bio builds.
+Built a genuinely different product category — an **entertainment game** (no tools,
+no money movement, no login required to play):
+
+- **`game.html` (public, playable instantly)** — pick a category (🇳🇬 Naija, ⚽ Football,
+  🔬 Science, 📖 Bible, or 🎲 All Mix), answer 10 shuffled questions from a bank of
+  **48 authored questions** (12 per category, verified count in tests), 20-second
+  timer per question with a draining bar, scoring = 100 + time bonus (+25 streak
+  bonus from 3-in-a-row), instant correct/wrong reveal, end screen with score,
+  correct count, best streak and phone-local best (localStorage).
+- **Share score** (Web Share API → clipboard fallback) — the viral loop: players
+  challenge friends with their score text.
+- **Optional leaderboard** — playing never requires an account; logged-in players
+  can save their score to `quizScores` (public read rules added; graceful empty
+  state until rules are deployed). Start/end screens show the top 10.
+- Homepage hero gained a 🎮 Play Trivia button. Tests: `tests/game.test.cjs`;
+  suite 45 passing, all module scripts parse.
+- Possible later (not built): daily mixed challenge seeded by date shared by all
+  players, premium categories via the existing wallet pass system, head-to-head
+  friend challenges with per-friend links.

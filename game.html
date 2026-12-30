@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naija Trivia Game — EasyPlay Games</title>
+<meta name="description" content="Play Naija Trivia: 10 questions, 20 seconds each. Beat your friends' scores!">
+<link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#1a0b2e;--bg2:#4a148c;--accent:#ff9800;--accent2:#ff4081;--card:#fff;--text:#1a2e1a;--muted:#6b7c6b}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--text);min-height:100vh;padding:22px 16px 44px}
+.top-link{color:#fff;text-decoration:none;font-weight:600;font-size:13px;display:inline-block;margin-bottom:16px}
+.game-title{text-align:center;color:#fff;margin-bottom:20px}
+.game-title .badge-line{font-size:12px;letter-spacing:2px;font-weight:700;color:var(--accent);text-transform:uppercase}
+.game-title h1{font-size:34px;font-weight:900;line-height:1.15;margin:6px 0}
+.game-title h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.game-title p{opacity:.85;font-size:13px}
+.card{background:var(--card);border-radius:22px;padding:26px 22px;width:100%;max-width:560px;margin:0 auto;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:fadeUp .45s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.hidden{display:none!important}
+.cat-label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;text-align:center}
+.cat-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:20px}
+.cat-btn{border:2px solid #e0e8e3;background:#fff;border-radius:999px;padding:9px 16px;font-family:'Poppins';font-weight:700;font-size:13px;cursor:pointer;transition:.2s;color:#444}
+.cat-btn:hover{transform:translateY(-1px)}
+.cat-btn.selected{border-color:var(--accent);background:#fff3e0;color:#e65100;box-shadow:0 4px 12px rgba(255,152,0,.25)}
+.big-btn{width:100%;padding:15px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;font-size:16px;font-family:'Poppins';cursor:pointer;box-shadow:0 6px 20px rgba(255,64,129,.35);transition:.2s}
+.big-btn:hover{transform:translateY(-2px)}
+.big-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.how{font-size:12px;color:var(--muted);text-align:center;line-height:1.7;margin-top:14px}
+.leaderboard{margin-top:22px;border-top:1px solid #f0f5f1;padding-top:16px}
+.leaderboard h3{font-size:14px;font-weight:800;margin-bottom:10px;text-align:center}
+.lb-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:7px 10px;border-radius:8px}
+.lb-row:nth-child(odd){background:#f8f5ff}
+.lb-row .lb-score{font-weight:800;color:#6a1b9a}
+.lb-empty{text-align:center;color:#999;font-size:12px;padding:6px 0}
+.hud{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
+.hud-box{flex:1;text-align:center;background:#f3e8ff;border-radius:12px;padding:8px 4px}
+.hud-box .lb-label{font-size:10px;font-weight:700;color:#7b5ea7;text-transform:uppercase;letter-spacing:.5px}
+.hud-box .lb-value{font-size:18px;font-weight:800;color:#4a148c}
+.timer-bar{height:10px;background:#eee;border-radius:99px;overflow:hidden;margin-bottom:16px}
+.timer-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .1s linear}
+.timer-fill.low{background:#e53935}
+.q-cat{display:inline-block;background:#ede7f6;color:#5e35b1;font-size:11px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:10px}
+.q-text{font-size:20px;font-weight:800;line-height:1.45;margin-bottom:18px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt-btn{border:2px solid #e0e8e3;background:#fff;border-radius:14px;padding:14px 12px;font-family:'Poppins';font-weight:700;font-size:14px;cursor:pointer;transition:.15s;text-align:left;color:#333;min-height:56px}
+.opt-btn:hover:not(:disabled){border-color:#8e24aa;transform:translateY(-1px)}
+.opt-btn.correct{background:#e8f5e9;border-color:#2e7d32;color:#1b5e20}
+.opt-btn.wrong{background:#ffebee;border-color:#c62828;color:#b71c1c}
+.opt-btn:disabled{cursor:default}
+.feedback{min-height:26px;text-align:center;font-weight:800;font-size:15px;margin-top:14px}
+.feedback.good{color:#2e7d32}.feedback.bad{color:#c62828}
+.end-emoji{font-size:56px;text-align:center}
+.end-score{text-align:center;font-size:44px;font-weight:900;color:#4a148c;line-height:1.1;margin:4px 0}
+.end-msg{text-align:center;font-weight:800;font-size:17px;margin-bottom:6px}
+.end-stats{display:flex;justify-content:center;gap:10px;margin:14px 0 20px;flex-wrap:wrap}
+.end-stat{background:#f3e8ff;border-radius:12px;padding:10px 18px;text-align:center}
+.end-stat .v{font-weight:800;font-size:17px;color:#4a148c}
+.end-stat .l{font-size:10px;color:#7b5ea7;font-weight:700;text-transform:uppercase}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-row .big-btn{flex:1}
+.btn-ghost{background:#fff;color:#6a1b9a;border:2px solid #8e24aa;box-shadow:none}
+.btn-ghost:hover{background:#f3e8ff}
+.login-note{text-align:center;font-size:12px;color:var(--muted);margin-top:12px}
+.login-note a{color:#6a1b9a;font-weight:700}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:#1a2e1a;color:#fff;padding:14px 24px;border-radius:12px;font-size:14px;font-weight:500;z-index:10000;transition:transform .4s;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:90%;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.error{background:#c62828}
+@media(max-width:520px){.options{grid-template-columns:1fr}.game-title h1{font-size:27px}}
+</style>
+<link rel="stylesheet" href="assets/telegram.css">
+<link rel="stylesheet" href="assets/advanced-ui.css">
+</head>
+<body>
+<a class="top-link" href="index.html">← EasyPay Home</a>
+<a class="easypay-telegram" href="https://t.me/easypayngn" target="_blank" rel="noopener noreferrer">Join us on Telegram ↗</a>
+
+<div class="game-title">
+  <div class="badge-line">EasyPlay Games</div>
+  <h1>Naija <span>Trivia</span> 🎮</h1>
+  <p>10 questions · 20 seconds each · How sharp are you?</p>
+</div>
+
+<!-- START -->
+<div class="card" id="startPanel">
+  <div class="cat-label">Choose your category</div>
+  <div class="cat-row" id="catRow">
+    <button type="button" class="cat-btn selected" data-cat="all">🎲 All Mix</button>
+    <button type="button" class="cat-btn" data-cat="naija">🇳🇬 Naija</button>
+    <button type="button" class="cat-btn" data-cat="football">⚽ Football</button>
+    <button type="button" class="cat-btn" data-cat="science">🔬 Science</button>
+    <button type="button" class="cat-btn" data-cat="bible">📖 Bible</button>
+  </div>
+  <button class="big-btn" id="playBtn">▶ Start Game</button>
+  <p class="how">✅ Correct = 100 points + time bonus<br>🔥 3 correct in a row = streak bonus<br>⏱️ Run out of time = answer gets marked wrong</p>
+  <div class="leaderboard">
+    <h3>🏆 Top Scores</h3>
+    <div id="leaderboardList"><div class="lb-empty">Loading top scores…</div></div>
+    <p class="lb-empty" id="lbHint">Log in and finish a game to save your score here.</p>
+  </div>
+</div>
+
+<!-- GAME -->
+<div class="card hidden" id="gamePanel">
+  <div class="hud">
+    <div class="hud-box"><div class="lb-label">Question</div><div class="lb-value" id="hudQ">1/10</div></div>
+    <div class="hud-box"><div class="lb-label">Score</div><div class="lb-value" id="hudScore">0</div></div>
+    <div class="hud-box"><div class="lb-label">Streak 🔥</div><div class="lb-value" id="hudStreak">0</div></div>
+  </div>
+  <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+  <span class="q-cat" id="qCat">Naija</span>
+  <div class="q-text" id="qText"></div>
+  <div class="options" id="optionsEl"></div>
+  <div class="feedback" id="feedbackEl"></div>
+</div>
+
+<!-- END -->
+<div class="card hidden" id="endPanel">
+  <div class="end-emoji" id="endEmoji">🏆</div>
+  <div class="end-score" id="endScore">0</div>
+  <div class="end-msg" id="endMsg">Well played!</div>
+  <div class="end-stats">
+    <div class="end-stat"><div class="v" id="endCorrect">0/10</div><div class="l">Correct</div></div>
+    <div class="end-stat"><div class="v" id="endStreak">0</div><div class="l">Best Streak</div></div>
+    <div class="end-stat"><div class="v" id="endBest">0</div><div class="l">Your Best (this phone)</div></div>
+  </div>
+  <div class="btn-row">
+    <button class="big-btn" id="againBtn">↻ Play Again</button>
+    <button class="big-btn btn-ghost" id="shareBtn">📤 Share Score</button>
+  </div>
+  <div class="btn-row" style="margin-top:10px">
+    <button class="big-btn hidden" id="saveScoreBtn" style="background:linear-gradient(135deg,#2e7d32,#43a047);box-shadow:0 6px 20px rgba(46,125,50,.3)">🏆 Save to Leaderboard</button>
+  </div>
+  <p class="login-note" id="loginNote">Want your score on the leaderboard? <a href="login.html">Log in free</a> — playing needs no account.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import{getFirestore,doc,getDoc,addDoc,collection,getDocs,query,orderBy,limit,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
+  authDomain:"easypay-6bce8.firebaseapp.com",
+  projectId:"easypay-6bce8"
+};
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const CATEGORIES={all:'🎲 All Mix',naija:'🇳🇬 Naija',football:'⚽ Football',science:'🔬 Science',bible:'📖 Bible'};
+const QUESTIONS=[
+  // 🇳🇬 Naija
+  {cat:'naija',q:'What is the capital city of Nigeria?',options:['Lagos','Abuja','Kano','Port Harcourt'],a:'Abuja'},
+  {cat:'naija',q:'What is the currency of Nigeria?',options:['Cedi','Nigerian naira','Franc','Rand'],a:'Nigerian naira'},
+  {cat:'naija',q:'How many states does Nigeria have?',options:['26','30','36','40'],a:'36'},
+  {cat:'naija',q:'In which year did Nigeria gain independence from Britain?',options:['1945','1960','1966','1975'],a:'1960'},
+  {cat:'naija',q:'Which country is often called the "Giant of Africa"?',options:['Ghana','Egypt','Nigeria','Kenya'],a:'Nigeria'},
+  {cat:'naija',q:'Benin City is the capital of which state?',options:['Delta','Edo','Ondo','Anambra'],a:'Edo'},
+  {cat:'naija',q:'What are the colours of the Nigerian flag?',options:['Green-White-Green','Red-Black-Green','Blue-White-Red','Green-Yellow-Red'],a:'Green-White-Green'},
+  {cat:'naija',q:'Who was the first President of the Republic of Nigeria (from 1963)?',options:['Nnamdi Azikiwe','Obafemi Awolowo','Goodluck Jonathan','Shehu Shagari'],a:'Nnamdi Azikiwe'},
+  {cat:'naija',q:'The Super Eagles represent Nigeria in which sport?',options:['Basketball','Football','Tennis','Boxing'],a:'Football'},
+  {cat:'naija',q:'Which river, flowing through Nigeria, is the longest in West Africa?',options:['Benue','Niger','Cross River','Ogun'],a:'Niger'},
+  {cat:'naija',q:'Which is Nigeria\'s largest city (by metro population)?',options:['Abuja','Kano','Ibadan','Lagos'],a:'Lagos'},
+  {cat:'naija',q:'The famous Benin Bronzes come from which Nigerian city?',options:['Benin City','Enugu','Jos','Maiduguri'],a:'Benin City'},
+  // ⚽ Football
+  {cat:'football',q:'How many players does a football team field at kick-off?',options:['9','10','11','12'],a:'11'},
+  {cat:'football',q:'The FIFA World Cup is held every how many years?',options:['2 years','3 years','4 years','5 years'],a:'4 years'},
+  {cat:'football',q:'Which country won the 2022 FIFA World Cup?',options:['France','Brazil','Argentina','England'],a:'Argentina'},
+  {cat:'football',q:'How long is a regular football match (excluding stoppage time)?',options:['60 minutes','80 minutes','90 minutes','120 minutes'],a:'90 minutes'},
+  {cat:'football',q:'A penalty kick is taken from how many yards out?',options:['6 yards','12 yards','18 yards','24 yards'],a:'12 yards'},
+  {cat:'football',q:'In which year did Nigeria win Olympic football gold?',options:['1984','1992','1996','2000'],a:'1996'},
+  {cat:'football',q:'Which country hosted (and won) the first FIFA World Cup in 1930?',options:['Brazil','England','Uruguay','Italy'],a:'Uruguay'},
+  {cat:'football',q:'The Super Falcons are the women\'s national football team of which country?',options:['Ghana','Nigeria','South Africa','Cameroon'],a:'Nigeria'},
+  {cat:'football',q:'English Premier League clubs are based in which country?',options:['Scotland','England','Wales','Ireland'],a:'England'},
+  {cat:'football',q:'How many points is a goal worth in a football match?',options:['1 point','2 points','3 points','4 points'],a:'1 point'},
+  {cat:'football',q:'The UEFA Champions League is a club competition for teams from which continent?',options:['Europe','Africa','Asia','South America'],a:'Europe'},
+  {cat:'football',q:'Which organisation runs the FIFA World Cup?',options:['UEFA','CAF','FIFA','IOC'],a:'FIFA'},
+  // 🔬 Science
+  {cat:'science',q:'H2O is the chemical formula for what?',options:['Salt','Oxygen','Water','Hydrogen'],a:'Water'},
+  {cat:'science',q:'Which planet is closest to the Sun?',options:['Venus','Mercury','Mars','Earth'],a:'Mercury'},
+  {cat:'science',q:'Which part of the cell is known as its powerhouse?',options:['Nucleus','Ribosome','Mitochondria','Vacuole'],a:'Mitochondria'},
+  {cat:'science',q:'At sea level, water boils at what temperature?',options:['80°C','90°C','100°C','120°C'],a:'100°C'},
+  {cat:'science',q:'What is the largest organ of the human body?',options:['Heart','Liver','Skin','Brain'],a:'Skin'},
+  {cat:'science',q:'Which planet is known as the Red Planet?',options:['Jupiter','Mars','Saturn','Venus'],a:'Mars'},
+  {cat:'science',q:'The speed of light in a vacuum is approximately…',options:['300 km/s','3,000 km/s','300,000 km/s','30,000,000 km/s'],a:'300,000 km/s'},
+  {cat:'science',q:'What is the SI unit of force?',options:['Joule','Newton','Watt','Pascal'],a:'Newton'},
+  {cat:'science',q:'Which gas do humans need to breathe to survive?',options:['Carbon dioxide','Nitrogen','Oxygen','Helium'],a:'Oxygen'},
+  {cat:'science',q:'Which part of the cell acts as its control centre?',options:['Cell wall','Nucleus','Ribosome','Vacuole'],a:'Nucleus'},
+  {cat:'science',q:'Plants make their own food from sunlight through which process?',options:['Respiration','Photosynthesis','Digestion','Evaporation'],a:'Photosynthesis'},
+  {cat:'science',q:'How many bones are in the adult human body (approximately)?',options:['106','206','306','406'],a:'206'},
+  // 📖 Bible
+  {cat:'bible',q:'What is the first book of the Bible?',options:['Exodus','Genesis','Psalms','Matthew'],a:'Genesis'},
+  {cat:'bible',q:'In which town was Jesus born (according to the Bible)?',options:['Nazareth','Bethlehem','Jerusalem','Bethany'],a:'Bethlehem'},
+  {cat:'bible',q:'How many apostles did Jesus choose?',options:['7','10','12','24'],a:'12'},
+  {cat:'bible',q:'Who was the first man created, according to the Bible?',options:['Noah','Moses','Adam','Abraham'],a:'Adam'},
+  {cat:'bible',q:'How many men did Jesus miraculously feed with five loaves and two fish?',options:['3,000','4,000','5,000','12,000'],a:'5,000'},
+  {cat:'bible',q:'What is the last book of the Bible?',options:['Revelation','Daniel','Jude','Acts'],a:'Revelation'},
+  {cat:'bible',q:'Who led the Israelites out of slavery in Egypt?',options:['Joseph','Moses','Joshua','Aaron'],a:'Moses'},
+  {cat:'bible',q:'Who built the ark before the great flood?',options:['Abraham','Noah','Isaac','Jacob'],a:'Noah'},
+  {cat:'bible',q:'In which river was Jesus baptised by John the Baptist?',options:['Nile','Jordan','Euphrates','Tigris'],a:'Jordan'},
+  {cat:'bible',q:'Who was the first king of Israel?',options:['David','Saul','Solomon','Samuel'],a:'Saul'},
+  {cat:'bible',q:'According to Genesis, what did God create "in the beginning"?',options:['The heavens and the earth','Israel','The temple','The angels only'],a:'The heavens and the earth'},
+  {cat:'bible',q:'What swallowed Jonah in the Bible story?',options:['A great fish','A shark','A sea serpent','A crocodile'],a:'A great fish'}
+];
+
+const QUESTION_TIME=20; // seconds per question
+const QUESTIONS_PER_GAME=10;
+
+let currentUser=null;
+let selectedCat='all';
+let gameQuestions=[];
+let qIndex=0,score=0,correctCount=0,streak=0,bestStreak=0;
+let answered=false,timerId=null,timeLeft=QUESTION_TIME,scoreSaved=false;
+
+function $(id){return document.getElementById(id)}
+function toast(msg,isError){
+  const t=$('toast');t.textContent=msg;t.className='toast show'+(isError?' error':'');
+  setTimeout(()=>t.className='toast',3200);
+}
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+
+document.querySelectorAll('.cat-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.cat-btn').forEach(x=>x.classList.remove('selected'));
+  b.classList.add('selected');
+  selectedCat=b.dataset.cat;
+}));
+
+function startGame(){
+  const pool=selectedCat==='all'?QUESTIONS:QUESTIONS.filter(q=>q.cat===selectedCat);
+  gameQuestions=shuffle(pool).slice(0,Math.min(QUESTIONS_PER_GAME,pool.length));
+  qIndex=0;score=0;correctCount=0;streak=0;bestStreak=0;scoreSaved=false;
+  $('startPanel').classList.add('hidden');
+  $('endPanel').classList.add('hidden');
+  $('gamePanel').classList.remove('hidden');
+  $('saveScoreBtn').classList.add('hidden');
+  nextQuestion();
+}
+
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null;}}
+
+function nextQuestion(){
+  stopTimer();
+  if(qIndex>=gameQuestions.length)return endGame();
+  const current=gameQuestions[qIndex];
+  answered=false;
+  $('hudQ').textContent=(qIndex+1)+'/'+gameQuestions.length;
+  $('hudScore').textContent=score.toLocaleString();
+  $('hudStreak').textContent=streak;
+  $('qCat').textContent=CATEGORIES[current.cat]||current.cat;
+  $('qText').textContent=current.q;
+  $('feedbackEl').textContent='';
+  $('feedbackEl').className='feedback';
+  const opts=shuffle(current.options);
+  $('optionsEl').innerHTML=opts.map(o=>`<button type="button" class="opt-btn" data-opt="${esc(o)}">${esc(o)}</button>`).join('');
+  $('optionsEl').querySelectorAll('.opt-btn').forEach(b=>b.addEventListener('click',()=>selectOption(b,current)));
+  startTimer(current);
+}
+
+function startTimer(current){
+  timeLeft=QUESTION_TIME;
+  const fill=$('timerFill');
+  fill.style.width='100%';fill.classList.remove('low');
+  timerId=setInterval(()=>{
+    timeLeft-=0.1;
+    if(timeLeft<=0){
+      timeLeft=0;
+      fill.style.width='0%';
+      timeoutQuestion(current);
+      return;
+    }
+    fill.style.width=(timeLeft/QUESTION_TIME*100)+'%';
+    fill.classList.toggle('low',timeLeft<5);
+  },100);
+}
+
+function reveal(current,picked){
+  answered=true;
+  stopTimer();
+  $('optionsEl').querySelectorAll('.opt-btn').forEach(b=>{
+    b.disabled=true;
+    if(b.dataset.opt===current.a)b.classList.add('correct');
+    else if(picked&&b.dataset.opt===picked)b.classList.add('wrong');
+  });
+}
+
+function selectOption(btn,current){
+  if(answered)return;
+  const picked=btn.dataset.opt;
+  reveal(current,picked);
+  const fb=$('feedbackEl');
+  if(picked===current.a){
+    streak++;bestStreak=Math.max(bestStreak,streak);
+    correctCount++;
+    let pts=100+Math.ceil(timeLeft)*5;
+    if(streak>=3)pts+=25;
+    score+=pts;
+    fb.textContent=`✅ Correct! +${pts} points`;
+    fb.classList.add('good');
+  }else{
+    streak=0;
+    fb.textContent=`❌ Wrong — the answer is ${current.a}`;
+    fb.classList.add('bad');
+  }
+  $('hudScore').textContent=score.toLocaleString();
+  $('hudStreak').textContent=streak;
+  qIndex++;
+  setTimeout(nextQuestion,1400);
+}
+
+function timeoutQuestion(current){
+  if(answered)return;
+  reveal(current,null);
+  streak=0;
+  $('hudStreak').textContent=streak;
+  const fb=$('feedbackEl');
+  fb.textContent=`⏰ Time up! The answer is ${current.a}`;
+  fb.classList.add('bad');
+  qIndex++;
+  setTimeout(nextQuestion,1600);
+}
+
+function endGame(){
+  stopTimer();
+  $('gamePanel').classList.add('hidden');
+  $('endPanel').classList.remove('hidden');
+  const total=gameQuestions.length;
+  const pct=total?Math.round((correctCount/total)*100):0;
+  let emoji='🎮',msg='Well played — try again!';
+  if(pct>=90){emoji='🏆';msg='Trivia Champion! Sharp well well!';}
+  else if(pct>=70){emoji='🔥';msg='Sharp! You sabi this thing!';}
+  else if(pct>=50){emoji='👏';msg='Good try — you are getting there!';}
+  else if(pct>=30){emoji='💪';msg='No worry — practice makes perfect!';}
+  $('endEmoji').textContent=emoji;
+  $('endScore').textContent=score.toLocaleString();
+  $('endMsg').textContent=msg;
+  $('endCorrect').textContent=correctCount+'/'+total;
+  $('endStreak').textContent=bestStreak;
+  let best=0;
+  try{
+    best=Number(localStorage.getItem('easypay_trivia_best')||0);
+    if(score>best){best=score;localStorage.setItem('easypay_trivia_best',String(best));}
+  }catch(e){}
+  $('endBest').textContent=best.toLocaleString();
+  $('saveScoreBtn').classList.toggle('hidden',!currentUser);
+  loadLeaderboard();
+}
+
+$('playBtn').addEventListener('click',startGame);
+$('againBtn').addEventListener('click',startGame);
+
+$('shareBtn').addEventListener('click',async()=>{
+  const pct=gameQuestions.length?Math.round((correctCount/gameQuestions.length)*100):0;
+  const text=`I scored ${score.toLocaleString()} points (${correctCount}/${gameQuestions.length} correct) on EasyPay Naija Trivia (${CATEGORIES[selectedCat]||'All Mix'})! Think you can beat me? Play: ${location.origin}${location.pathname}`;
+  if(navigator.share){
+    try{await navigator.share({title:'Naija Trivia',text:text});return;}catch(e){}
+  }
+  try{
+    await navigator.clipboard.writeText(text);
+    toast('📋 Score copied — paste it and challenge your friends!');
+  }catch(e){toast(text);}
+});
+
+$('saveScoreBtn').addEventListener('click',async()=>{
+  if(!currentUser||scoreSaved)return;
+  const btn=$('saveScoreBtn');
+  btn.disabled=true;btn.textContent='Saving…';
+  try{
+    let displayName=currentUser.email||'Player';
+    try{
+      const snap=await getDoc(doc(db,'users',currentUser.uid));
+      if(snap.exists())displayName=snap.data().username||displayName;
+    }catch(e){}
+    await addDoc(collection(db,'quizScores'),{
+      userId:currentUser.uid,
+      displayName:displayName,
+      score:score,
+      correct:correctCount,
+      total:gameQuestions.length,
+      category:selectedCat,
+      createdAt:serverTimestamp()
+    });
+    scoreSaved=true;
+    btn.textContent='🏆 Saved!';
+    toast('🏆 Score saved to the leaderboard!');
+    loadLeaderboard();
+  }catch(e){
+    toast('Could not save score (deploy latest firestore.rules): '+e.message,true);
+    btn.disabled=false;btn.textContent='🏆 Save to Leaderboard';
+  }
+});
+
+async function loadLeaderboard(){
+  const listEl=$('leaderboardList');
+  try{
+    const snap=await getDocs(query(collection(db,'quizScores'),orderBy('score','desc'),limit(10)));
+    const rows=[];
+    snap.forEach(d=>rows.push(d.data()));
+    if(!rows.length){
+      listEl.innerHTML='<div class="lb-empty">No scores yet — be the first legend! 👑</div>';
+      return;
+    }
+    const medals=['🥇','🥈','🥉'];
+    listEl.innerHTML=rows.map((r,i)=>`
+      <div class="lb-row">
+        <span>${medals[i]||(i+1)+'.'} ${esc(r.displayName||'Player')} <span style="color:#999">· ${esc((CATEGORIES[r.category]||r.category||'').replace(/^[^\w]+/,''))}</span></span>
+        <span class="lb-score">${Number(r.score||0).toLocaleString()} <span style="color:#999;font-weight:500">(${r.correct||0}/${r.total||0})</span></span>
+      </div>`).join('');
+  }catch(e){
+    listEl.innerHTML='<div class="lb-empty">Leaderboard coming soon — scores save once the latest rules are deployed.</div>';
+  }
+}
+
+// Playing needs NO account. Logging in is optional, only to save scores.
+onAuthStateChanged(auth,async user=>{
+  currentUser=user;
+  $('saveScoreBtn').classList.toggle('hidden',!user);
+  $('loginNote').style.display=user?'none':'';
+  $('lbHint').style.display=user?'none':'';
+  loadLeaderboard();
+});
+loadLeaderboard();
+</script>
+</body>
+</html>
