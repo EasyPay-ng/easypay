@@ -164,6 +164,8 @@ async function ensurePublicProfile(user,data){
       business:(data.brandKit&&data.brandKit.business)||data.username,
       accepting:data.acceptingMessages!==false,
       premium:!!data.premiumFlyers,
+      bioText:data.bioText||'',
+      links:Array.isArray(data.bioLinks)?data.bioLinks:[],
       colorA:(data.brandKit&&data.brandKit.colorA)||'#006b35',
       colorB:(data.brandKit&&data.brandKit.colorB)||'#00a86b',
       updatedAt:serverTimestamp()
@@ -243,8 +245,97 @@ async function loadAnonymousInbox(user,data){
       await deleteDoc(doc(db,'messages',b.dataset.msgdel));
       toast('Message deleted.');
       loadAnonymousInbox(user,data);
+    loadBioEditor(user,data);
     }catch(e){toast('Could not delete: '+e.message,true)}
   });
+}
+
+
+/* ── EasyBio link page editor ── */
+function normalizeBioUrl(raw){
+  let u=String(raw||'').trim();
+  if(!u)return'';
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  try{new URL(u);return u;}catch(e){return null;}
+}
+
+function loadBioEditor(user,data){
+  const wrap=document.getElementById('bioSection');
+  if(!wrap||!data.username)return;
+  const bioLink=`${location.origin}${location.pathname.replace(/dashboard\.html$/,'bio.html')}?u=${encodeURIComponent(data.username)}`;
+  const askLink=`${location.origin}${location.pathname.replace(/dashboard\.html$/,'ask.html')}?u=${encodeURIComponent(data.username)}`;
+  const initialLinks=Array.isArray(data.bioLinks)&&data.bioLinks.length?data.bioLinks:[{label:'💬 Chat with me on WhatsApp',url:''},{label:'💌 Send me an anonymous message',url:askLink}];
+
+  wrap.innerHTML=`
+    <div class="no-plan" style="text-align:left">
+      <div class="no-plan-icon" style="text-align:center">🔗</div>
+      <h3 style="text-align:center">My Link Page <span style="font-size:12px;color:#009f4d">(EasyBio)</span></h3>
+      <p style="text-align:center">One link for all your profiles — put it in your WhatsApp bio, Instagram and TikTok. Updates here appear on the page instantly.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0">
+        <span style="background:#e8f5e9;border-radius:10px;padding:10px 14px;font-size:12px;font-weight:700;color:#006b35;word-break:break-all">${escHtml(bioLink)}</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button class="no-plan-btn" id="copyBioBtn" style="padding:10px 20px;font-size:13px">🔗 Copy My Link</button>
+        <button class="no-plan-btn" id="viewBioBtn" style="padding:10px 20px;font-size:13px;background:#fff;color:#009f4d;border:2px solid #009f4d">View Page</button>
+      </div>
+      <div style="margin-top:18px">
+        <label style="font-weight:600;font-size:13px;display:block;margin-bottom:4px">Short bio line (shown on your page)</label>
+        <input type="text" id="bioTextInput" maxlength="160" placeholder="e.g. Fashion seller in Benin City — new stock every Friday!" value="${escHtml(data.bioText||'')}" style="width:100%;padding:11px 14px;border:2px solid #e0e8e3;border-radius:10px;font-size:14px;font-family:'Poppins'">
+      </div>
+      <div id="bioLinksList" style="margin-top:14px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="no-plan-btn" id="addBioLinkBtn" style="padding:10px 18px;font-size:13px;background:#fff;color:#009f4d;border:2px solid #009f4d">＋ Add Link</button>
+        <button class="no-plan-btn" id="saveBioBtn" style="padding:10px 22px;font-size:13px">Save My Page</button>
+      </div>
+      <p style="font-size:12px;color:#999;margin-top:10px;line-height:1.5">Tip: add your WhatsApp, Instagram, TikTok, your Flyer Gallery and your Anonymous Ask link. First link is highlighted.</p>
+    </div>`;
+
+  const listEl=document.getElementById('bioLinksList');
+  function addRow(link){
+    if(listEl.querySelectorAll('.bio-row').length>=8)return toast('Maximum 8 links on your page',true);
+    const row=document.createElement('div');
+    row.className='bio-row';
+    row.style.cssText='display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;margin-bottom:8px';
+    row.innerHTML=`
+      <input type="text" class="bio-label" maxlength="60" placeholder="Label e.g. 💬 WhatsApp me" style="padding:10px 12px;border:2px solid #e0e8e3;border-radius:10px;font-size:13px;font-family:'Poppins';min-width:0">
+      <input type="text" class="bio-url" maxlength="300" placeholder="Link e.g. wa.me/2348012345678" style="padding:10px 12px;border:2px solid #e0e8e3;border-radius:10px;font-size:13px;font-family:'Poppins';min-width:0">
+      <button type="button" class="bio-remove" style="background:#ffebee;color:#c62828;border:none;padding:0 14px;border-radius:10px;font-weight:700;font-family:'Poppins';font-size:12px;cursor:pointer">Remove</button>`;
+    row.querySelector('.bio-label').value=link?.label||'';
+    row.querySelector('.bio-url').value=link?.url||'';
+    row.querySelector('.bio-remove').onclick=()=>row.remove();
+    listEl.appendChild(row);
+  }
+  initialLinks.forEach(addRow);
+
+  document.getElementById('copyBioBtn').onclick=()=>{
+    navigator.clipboard.writeText(bioLink)
+      .then(()=>toast('🔗 Link copied — paste it in your bios!'))
+      .catch(()=>toast('Your link: '+bioLink));
+  };
+  document.getElementById('viewBioBtn').onclick=()=>window.open(bioLink,'_blank');
+  document.getElementById('addBioLinkBtn').onclick=()=>addRow(null);
+  document.getElementById('saveBioBtn').onclick=async()=>{
+    const links=[];
+    let invalid=false;
+    listEl.querySelectorAll('.bio-row').forEach(row=>{
+      const label=row.querySelector('.bio-label').value.trim();
+      const url=normalizeBioUrl(row.querySelector('.bio-url').value);
+      if(!label&&!url)return;
+      if(!label||!url){invalid=true;return;}
+      links.push({label:label,url:url});
+    });
+    if(invalid)return toast('Every link needs both a label and a valid URL.',true);
+    if(links.length>8)return toast('Maximum 8 links.',true);
+    const bioText=document.getElementById('bioTextInput').value.trim().slice(0,160);
+    try{
+      await updateDoc(doc(db,'users',user.uid),{bioLinks:links,bioText:bioText});
+      await setDoc(doc(db,'publicProfiles',data.username),{links:links,bioText:bioText,updatedAt:serverTimestamp()},{merge:true});
+      toast('🔗 Your link page is saved!');
+      setTimeout(()=>location.reload(),1000);
+    }catch(e){
+      toast('Could not save (deploy latest firestore.rules): '+e.message,true);
+    }
+  };
 }
 
 /* CAROUSEL */
@@ -423,6 +514,8 @@ async function loadAnonymousInbox(user,data){
 <div id="investmentSection"></div>
 
 <div id="teamsSection"></div>
+
+<div id="bioSection" style="margin:20px 16px 0"></div>
 
 <div id="inboxSection" style="margin:20px 16px 0"></div>
 

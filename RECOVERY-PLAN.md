@@ -424,3 +424,25 @@ fully online, viral module instead of more flyer features:
   (that's what makes their ask link work). Premium users (existing
   `premiumFlyers`) get their link page in Brand Kit colours with no footer.
 - Tests: `tests/anon-ask.test.cjs`; suite 39 passing, all module scripts parse.
+
+---
+
+## 14. UPDATE 2026-12-30 — Something else: EasyBio link-in-bio pages
+
+Owner asked for "something else" (different from flyer tweaks and from Ask).
+Built **EasyBio** — a public link page per user, reusing the `publicProfiles`
+mirror from EasyPay Ask:
+
+- **`bio.html?u=USERNAME` (public, no login)** — avatar initial, business name,
+  @username, optional bio line, and up to 8 big link buttons (first highlighted)
+  in Brand Kit colours. Only http(s) links render. Premium profiles hide the footer.
+  No `?u=` shows a username lookup.
+- **Dashboard editor** (`#bioSection`) — copy/view public link, bio-line input,
+  add/remove up to 8 label+URL rows (URLs auto-prefixed with https:// and validated),
+  Save writes `bioLinks`+`bioText` to the user doc and mirrors them to
+  `publicProfiles` (rules now also cap `links` at 8). Sensible starter rows are
+  prefilled on first open (WhatsApp placeholder + their Ask link).
+- `ensurePublicProfile()` now also seeds `links`/`bioText` into the mirror.
+- Tests: `tests/bio.test.cjs`; suite 42 passing, all module scripts parse.
+  (One test-file regex escaping bug was caught by the suite and fixed — product code unaffected.)
+- Go-live: deploy latest `firestore.rules` (links cap) as usual.

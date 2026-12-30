@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Links — EasyPay Bio</title>
+<meta name="description" content="All my links in one place — EasyPay Bio.">
+<link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g1:#006b35;--g2:#00a86b;--bg:#f0f7f4;--card:#fff;--text:#1a2e1a;--muted:#6b7c6b;--shadow:0 4px 20px rgba(0,80,40,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--g1),var(--g2));color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 16px 40px}
+.top-link{align-self:flex-start;color:#fff;text-decoration:none;font-weight:600;font-size:13px;margin-bottom:18px}
+.card{background:var(--card);border-radius:22px;padding:30px 24px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center;animation:fadeUp .5s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.avatar{width:78px;height:78px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;font-weight:800;border:3px solid #fff;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.card h1{font-size:22px;font-weight:800;margin-bottom:4px}
+.handle{color:var(--g1);font-weight:700;font-size:14px}
+.bio-text{color:var(--muted);font-size:13px;line-height:1.6;margin:10px 0 18px}
+.bio-links{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.bio-link{display:block;padding:15px 18px;border-radius:14px;background:#f0f7f4;border:2px solid #dcefdf;color:var(--text);text-decoration:none;font-weight:700;font-size:15px;transition:.2s;word-break:break-word}
+.bio-link:hover{transform:translateY(-2px);border-color:var(--g1);background:#e8f5e9}
+.bio-link.first{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(0,107,53,.3)}
+.empty-links{color:#999;font-size:13px;line-height:1.6;padding:8px 0}
+.footer{color:rgba(255,255,255,.85);font-size:12px;margin-top:20px;text-align:center;line-height:1.6}
+.footer a{color:#fff;font-weight:700;text-decoration:none}
+.lookup{display:flex;gap:8px;margin-top:14px}
+.lookup input{flex:1;padding:12px 14px;border:2px solid #e0e8e3;border-radius:12px;font-size:14px;font-family:'Poppins'}
+.lookup input:focus{border-color:var(--g1);outline:none}
+.btn{padding:12px 20px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;font-weight:700;font-family:'Poppins';font-size:14px;cursor:pointer}
+.hidden{display:none!important}
+</style>
+<link rel="stylesheet" href="assets/telegram.css">
+<link rel="stylesheet" href="assets/advanced-ui.css">
+</head>
+<body>
+<a class="top-link" href="index.html">← EasyPay Home</a>
+<a class="easypay-telegram" href="https://t.me/easypayngn" target="_blank" rel="noopener noreferrer">Join us on Telegram ↗</a>
+
+<div class="card">
+  <div id="lookupBox" class="hidden">
+    <div class="avatar" style="background:linear-gradient(135deg,var(--g1),var(--g2))">🔗</div>
+    <h1>Find someone's links</h1>
+    <p class="bio-text">Enter an EasyPay username to open their link page — WhatsApp, socials, shop and more, all in one place.</p>
+    <div class="lookup">
+      <input type="text" id="lookupName" placeholder="e.g. ada_fashion">
+      <button class="btn" id="lookupBtn">Open</button>
+    </div>
+    <p class="bio-text">Want your own page? <a href="register.html" style="color:var(--g1);font-weight:700">Create a free account</a>, then add your links from your dashboard.</p>
+  </div>
+
+  <div id="profileBox" class="hidden">
+    <div class="avatar" id="avatarEl" style="background:linear-gradient(135deg,var(--g1),var(--g2))">?</div>
+    <h1 id="displayName">Loading…</h1>
+    <div class="handle" id="handleEl"></div>
+    <p class="bio-text" id="bioTextEl"></p>
+    <div class="bio-links" id="linksEl"></div>
+  </div>
+</div>
+
+<div class="footer" id="poweredBy">Powered by <a href="index.html">EasyPay</a> · <a href="register.html">Create your own link page</a></div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import{getFirestore,doc,getDoc}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
+  authDomain:"easypay-6bce8.firebaseapp.com",
+  projectId:"easypay-6bce8"
+};
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+
+const username=(new URLSearchParams(location.search).get('u')||'').trim();
+
+async function loadProfile(name){
+  $('lookupBox').classList.add('hidden');
+  $('profileBox').classList.remove('hidden');
+  try{
+    const snap=await getDoc(doc(db,'publicProfiles',name));
+    if(!snap.exists()){
+      $('displayName').textContent='This page does not exist yet';
+      $('handleEl').textContent='@'+name;
+      $('linksEl').innerHTML='<p class="empty-links">This person has not set up their link page yet.<br>Check the spelling of the link.</p>';
+      return;
+    }
+    const profile=snap.data();
+    const business=profile.business||name;
+    $('displayName').textContent=business;
+    $('handleEl').textContent='@'+name;
+    $('avatarEl').textContent=String(business).trim().charAt(0).toUpperCase()||'?';
+    $('bioTextEl').textContent=profile.bioText||'';
+    const colorA=profile.colorA||'#006b35',colorB=profile.colorB||'#00a86b';
+    document.body.style.background=`linear-gradient(160deg,${colorA},${colorB})`;
+    $('avatarEl').style.background=`linear-gradient(135deg,${colorA},${colorB})`;
+    if(profile.premium)$('poweredBy').style.display='none';
+
+    const links=(Array.isArray(profile.links)?profile.links:[])
+      .filter(l=>l&&l.label&&/^https?:\/\//i.test(l.url||''))
+      .slice(0,8);
+    $('linksEl').innerHTML=links.length
+      ?links.map((l,i)=>`<a class="bio-link ${i===0?'first':''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join('')
+      :'<p class="empty-links">No links added yet — check back soon.</p>';
+  }catch(e){
+    $('displayName').textContent='Could not load this page';
+    $('linksEl').innerHTML='<p class="empty-links">Please try again in a moment.</p>';
+  }
+}
+
+if(!username){
+  $('lookupBox').classList.remove('hidden');
+  $('lookupBtn').addEventListener('click',()=>{
+    const name=$('lookupName').value.trim();
+    if(name)location.search='?u='+encodeURIComponent(name);
+  });
+  $('lookupName').addEventListener('keydown',e=>{if(e.key==='Enter')$('lookupBtn').click();});
+}else{
+  loadProfile(username);
+}
+</script>
+</body>
+</html>

@@ -171,7 +171,9 @@ service cloud.firestore {
       allow create, update: if isSignedIn() &&
         request.resource.data.uid == request.auth.uid &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == username;
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == username &&
+        (!('links' in request.resource.data) ||
+         (request.resource.data.links is list && request.resource.data.links.size() <= 8));
       allow delete: if isPrivileged() ||
         (isSignedIn() && resource.data.uid == request.auth.uid);
     }
