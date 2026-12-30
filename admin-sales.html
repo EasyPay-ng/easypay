@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Sales &amp; Commission — EasyPay</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--g1:#009f4d;--bg:#f0f7f4}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Poppins',sans-serif}
+body{background:var(--bg);color:#1a2e1a;padding:20px}
+.container{max-width:1100px;margin:auto;background:#fff;padding:20px;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.05)}
+h2{color:var(--g1);margin-bottom:8px;font-size:18px}
+.summary{margin-bottom:12px;font-size:13px;color:#6b7c6b}
+.controls{display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.controls input,.controls select{padding:8px 12px;border-radius:8px;border:2px solid #e0e8e3;font-size:13px;font-family:'Poppins'}
+.controls button{padding:8px 14px;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-family:'Poppins';font-size:12px}
+.btn-refresh{background:#e8f5e9;color:var(--g1)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th{background:var(--g1);color:#fff;padding:10px 12px;font-size:11px;text-align:left;font-weight:600}
+td{padding:10px 12px;border-bottom:1px solid #f0f0f0;font-size:13px}
+tbody tr:hover{background:#f8fff9}
+.action{padding:5px 10px;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:11px;color:#fff;font-family:'Poppins'}
+.approve{background:#28a745}.reject{background:#dc3545}
+.badge{padding:3px 10px;border-radius:999px;font-size:10px;font-weight:700;color:#fff}
+.b-paid{background:#10b981}.b-rejected{background:#ef4444}.b-pending{background:#f59e0b}
+.no-data{text-align:center;color:#999;padding:20px;font-style:italic}
+.back{display:inline-block;margin-bottom:12px;color:var(--g1);text-decoration:none;font-weight:600;font-size:13px}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);background:#1a2e1a;color:#fff;padding:14px 24px;border-radius:12px;font-size:14px;z-index:10000;transition:transform .4s;max-width:90%}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<a href="admin.html" class="back">← Admin Dashboard</a>
+<div class="container">
+  <h2>🛒 Market Sales — approve to credit the seller their 80%</h2>
+  <div class="summary" id="summaryText">Loading...</div>
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="Search product or buyer...">
+    <select id="statusFilter">
+      <option value="pending" selected>Pending</option>
+      <option value="paid">Paid to seller</option>
+      <option value="rejected">Rejected / refunded</option>
+      <option value="all">All</option>
+    </select>
+    <button class="btn-refresh" id="refreshBtn">Refresh</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Product</th><th>Buyer</th><th>Price</th><th>Seller gets (80%)</th><th>Your 20%</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="adminTable"><tr><td colspan="8" class="no-data">Loading...</td></tr></tbody>
+    </table>
+  </div>
+  <p style="font-size:12px;color:#6b7c6b;margin-top:12px">Approving credits the seller&rsquo;s wallet 80% and unlocks the buyer&rsquo;s delivery. Rejecting refunds the buyer in full.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import{getFirestore,collection,getDocs,doc,getDoc,updateDoc,writeBatch,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const app=initializeApp({apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",authDomain:"easypay-6bce8.firebaseapp.com",projectId:"easypay-6bce8"});
+const auth=getAuth(app);const db=getFirestore(app);
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
+function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function formatDate(d){try{if(!d)return'';if(d.seconds)return new Date(d.seconds*1000).toLocaleString();return new Date(d).toLocaleString()}catch{return''}}
+const adminTable=document.getElementById('adminTable');
+const summaryText=document.getElementById('summaryText');
+const searchInput=document.getElementById('searchInput');
+const statusFilter=document.getElementById('statusFilter');
+const ADMIN_EMAILS=['easypay27.ng@gmail.com']; // OWNER ONLY — former developer access removed (see RECOVERY-PLAN.md)
+
+onAuthStateChanged(auth,async user=>{
+  if(!user)return;
+  const snap=await getDoc(doc(db,'users',user.uid));
+  const isAdmin=(snap.exists()&&snap.data().role==='admin')||ADMIN_EMAILS.includes((user.email||'').toLowerCase());
+  if(!isAdmin){document.body.innerHTML='<h2 style="padding:20px">Not authorized</h2>';return}
+  loadSales();
+});
+
+async function loadSales(){
+  adminTable.innerHTML='<tr><td colspan="8" class="no-data">Loading...</td></tr>';
+  try{
+    const snapshot=await getDocs(collection(db,'purchases'));
+    if(snapshot.empty){adminTable.innerHTML='<tr><td colspan="8" class="no-data">No market sales yet.</td></tr>';summaryText.textContent='No sales yet — share market.html with sellers!';return}
+    let sales=[];snapshot.forEach(d=>sales.push({id:d.id,...d.data()}));
+    const commissionOf=s=>Number(s.commission||0);
+    const paidCommission=sales.filter(s=>s.status==='paid').reduce((a,s)=>a+commissionOf(s),0);
+    const pendingCommission=sales.filter(s=>s.status==='pending').reduce((a,s)=>a+commissionOf(s),0);
+    summaryText.textContent=`Your 20% earned so far: ₦${paidCommission.toLocaleString()} | Waiting in pending sales: ₦${pendingCommission.toLocaleString()} | Total sales: ${sales.length}`;
+    const ft=searchInput.value.toLowerCase();const st=statusFilter.value;
+    sales=sales.filter(s=>{
+      const ms=st==='all'||(s.status||'pending')===st;
+      const mf=!ft||String(s.title||'').toLowerCase().includes(ft)||String(s.buyerName||'').toLowerCase().includes(ft);
+      return ms&&mf;
+    });
+    sales.sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
+    if(!sales.length){adminTable.innerHTML='<tr><td colspan="8" class="no-data">No matching sales.</td></tr>';return}
+    adminTable.innerHTML='';
+    sales.forEach(s=>{
+      const badge=s.status==='paid'?'<span class="badge b-paid">Paid</span>':s.status==='rejected'?'<span class="badge b-rejected">Refunded</span>':'<span class="badge b-pending">Pending</span>';
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${esc(s.title)}</td><td>${esc(s.buyerName||s.buyerUid)}</td><td>₦${esc(s.price)}</td><td>₦${esc(s.sellerCut)}</td><td>₦${esc(s.commission)}</td><td>${formatDate(s.createdAt)}</td><td>${badge}</td><td></td>`;
+      const cell=tr.querySelector('td:last-child');
+      if(s.status==='pending'){
+        const ap=document.createElement('button');ap.className='action approve';ap.textContent='Approve & Credit Seller';
+        ap.onclick=async()=>{
+          if(!confirm(`Credit the seller ₦${s.sellerCut} (80%) and unlock delivery? Your 20% (₦${s.commission}) stays with EasyPay.`))return;
+          try{
+            const sellerRef=doc(db,'users',s.sellerUid);
+            const sellerDoc=await getDoc(sellerRef);
+            const bal=sellerDoc.exists()?(sellerDoc.data().balance||0):0;
+            const batch=writeBatch(db);
+            batch.update(doc(db,'purchases',s.id),{status:'paid',paidAt:serverTimestamp()});
+            batch.update(sellerRef,{balance:bal+Number(s.sellerCut||0),updatedAt:serverTimestamp()});
+            await batch.commit();
+            toast('Seller credited 80% — delivery unlocked for buyer 🎉');loadSales();
+          }catch(e){toast('Error: '+e.message)}
+        };
+        const rj=document.createElement('button');rj.className='action reject';rj.textContent='Reject & Refund';
+        rj.onclick=async()=>{
+          if(!confirm('Reject this sale and refund the buyer in full?'))return;
+          try{
+            const buyerRef=doc(db,'users',s.buyerUid);
+            const buyerDoc=await getDoc(buyerRef);
+            const bal=buyerDoc.exists()?(buyerDoc.data().balance||0):0;
+            const batch=writeBatch(db);
+            batch.update(doc(db,'purchases',s.id),{status:'rejected',rejectedAt:serverTimestamp()});
+            batch.update(buyerRef,{balance:bal+Number(s.price||0),updatedAt:serverTimestamp()});
+            await batch.commit();
+            toast('Sale rejected — buyer refunded.');loadSales();
+          }catch(e){toast('Error: '+e.message)}
+        };
+        cell.appendChild(ap);cell.appendChild(document.createTextNode(' '));cell.appendChild(rj);
+      }
+      adminTable.appendChild(tr);
+    });
+  }catch(e){adminTable.innerHTML=`<tr><td colspan="8" class="no-data">${esc(e.message)}</td></tr>`}
+}
+document.getElementById('refreshBtn').onclick=loadSales;
+statusFilter.onchange=loadSales;
+searchInput.addEventListener('input',loadSales);
+</script>
+</body>
+</html>

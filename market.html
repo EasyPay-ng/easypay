@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EasyPay Market — Buy & Sell Digital Products</title>
+<style>
+:root{--g:#0e9f6e;--g2:#00c261;--gold:#f5c542;--bg:#071510;--card:#ffffff0d;--line:#ffffff24;--text:#f2f7f4;--muted:#b9cdc2}
+*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:radial-gradient(900px 500px at 85% -10%,#f5c54233 0%,transparent 55%),radial-gradient(800px 600px at -10% 10%,#0e9f6e55 0%,transparent 50%),var(--bg);color:var(--text);min-height:100vh}
+header{max-width:1000px;margin:0 auto;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:1.2rem}.logo span{color:var(--gold)}
+nav a{color:var(--text);text-decoration:none;border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:.9rem;margin-left:8px}
+nav a.solid{background:var(--g);border-color:var(--g);font-weight:700}
+.wrap{max-width:1000px;margin:0 auto;padding:6px 20px 60px}
+.hero{text-align:center;margin:18px 0 8px}.hero h1{font-size:clamp(1.9rem,5vw,2.8rem);margin:.2em 0}.hero p{color:var(--muted);max-width:620px;margin:0 auto}
+.split{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:20px 0 6px}
+.split div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 18px;font-weight:700}
+.split b{color:var(--gold)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 12px}
+.controls input{flex:1;min-width:200px;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:#00000040;color:var(--text);font-size:1rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chips button{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:600}
+.chips button.sel{background:var(--gold);color:#1a1200;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.cat{align-self:flex-start;background:#0e9f6e33;color:#7fe3b9;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.05em}
+.pcard h3{margin:2px 0 0;font-size:1.12rem}.pcard p{color:var(--muted);margin:0;font-size:.92rem;flex:1}
+.meta{color:var(--muted);font-size:.82rem}.price{font-size:1.5rem;font-weight:800;color:var(--gold)}
+.earn{font-size:.78rem;color:var(--muted)}
+.btn{background:var(--g);color:#fff;border:none;font-weight:800;padding:12px 16px;border-radius:999px;cursor:pointer;text-decoration:none;text-align:center;display:inline-block}
+.btn:hover{filter:brightness(1.12)} .btn.gold{background:var(--gold);color:#1a1200} .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn:disabled{opacity:.55;cursor:default}
+.own{color:var(--muted);text-align:center;font-weight:700;padding:10px}
+#statusLine{color:var(--muted);text-align:center;margin:16px 0}
+section h2{margin:34px 0 12px}
+.mineRow{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px;flex-wrap:wrap}
+.badgeSt{font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:999px}.st-paid{background:#0e9f6e;color:#fff}.st-pending{background:#f59e0b;color:#1a1200}.st-rejected{background:#dc2626;color:#fff}
+#reveal{display:none;background:#fff;color:#123324;border-radius:18px;padding:20px;margin:22px 0}
+#reveal a{color:#0e9f6e;font-weight:700;word-break:break-all}
+footer{text-align:center;color:var(--muted);padding:24px;font-size:.85rem}
+#toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,80px);background:#fff;color:#111;font-weight:700;padding:12px 22px;border-radius:999px;transition:.3s;z-index:9;box-shadow:0 10px 30px #0008;max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">₦ Easy<span>Pay</span> 🛒 Market</div>
+  <nav>
+    <span id="walletChip" style="color:var(--muted);font-size:.9rem"></span>
+    <a href="index.html">Home</a>
+    <a href="dashboard.html" class="solid">Sell Something 💰</a>
+    <span id="authArea"></span>
+  </nav>
+</header>
+<div class="wrap">
+  <div class="hero">
+    <h1>🛒 Buy digital products from EasyPay users</h1>
+    <p>Template packs, study notes, CV docs, social media packs — every product is listed by a real user and delivered online.</p>
+    <div class="split">
+      <div>💰 Seller keeps <b>80%</b></div>
+      <div>🏦 EasyPay keeps <b>20%</b> to run the platform</div>
+    </div>
+  </div>
+
+  <div class="controls"><input type="text" id="q" placeholder="🔍 Search products, sellers, keywords…"></div>
+  <div class="chips" id="cats"></div>
+  <div class="grid" id="grid"></div>
+  <div id="statusLine">Loading products…</div>
+
+  <div id="reveal">
+    <h3 id="revealTitle" style="margin-top:0"></h3>
+    <p id="revealBody"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn gold" id="copyDelivery" type="button">📋 Copy Delivery</button>
+      <button class="btn ghost" id="closeReveal" type="button" style="color:#123324;border-color:#12332455">Close</button>
+    </div>
+  </div>
+
+  <section id="mineWrap" style="display:none">
+    <h2>📦 My Purchases</h2>
+    <div id="mineList"></div>
+  </section>
+
+  <section style="text-align:center;margin-top:36px">
+    <h2>Got something to sell? 💰</h2>
+    <p style="color:var(--muted)">List a digital product in under a minute and keep 80% of every sale — paid into your EasyPay wallet, withdrawable from ₦1,000.</p>
+    <a class="btn" href="dashboard.html">Start Selling →</a>
+  </section>
+</div>
+<footer>EasyPay Market — users earn 80%, EasyPay earns 20%. Everything delivered online.</footer>
+<div id="toast"></div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import{getAuth,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import{getFirestore,collection,getDocs,getDoc,doc,query,where,runTransaction,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",authDomain:"easypay-6bce8.firebaseapp.com",projectId:"easypay-6bce8"};
+const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);
+
+const CATS=['Flyer Templates','Study Notes','CV & Business Docs','Social Media Packs','Templates & Tools','Wallpapers & Art','Other'];
+const sellerCutOf = price => Math.floor(price * 0.8); // seller keeps 80%, EasyPay keeps 20%
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => '₦' + Number(n || 0).toLocaleString();
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200)}
+
+let me=null, myName='', myBalance=0, activeCat='All', products=[], owned=new Map(), currentDelivery='';
+$('cats').innerHTML=['All',...CATS].map(c=>`<button type="button" data-cat="${esc(c)}" class="${c==='All'?'sel':''}">${esc(c)}</button>`).join('');
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;activeCat=b.dataset.cat;document.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('sel',x.dataset.cat===activeCat));render();});
+$('q').addEventListener('input',render);
+
+function buyButton(p){
+  if(!me) return `<a class="btn" href="login.html">Sign In to Buy</a>`;
+  if(p.sellerUid===me.uid) return `<div class="own">🏷️ Your listing</div>`;
+  const o=owned.get(p.id);
+  if(o) return o.status==='paid'
+    ? `<button class="btn gold" data-view="${esc(p.id)}">📦 View Delivery</button>`
+    : o.status==='rejected'
+      ? `<button class="btn ghost" disabled>↩️ Refunded</button>`
+      : `<button class="btn ghost" disabled>⏳ Waiting for platform check…</button>`;
+  return `<button class="btn" data-buy="${esc(p.id)}">Buy Now — ${fmt(p.price)}</button>`;
+}
+function render(){
+  const q=($('q').value||'').toLowerCase().trim();
+  const list=products.filter(p=>(activeCat==='All'||p.category===activeCat)&&(!q||`${p.title} ${p.desc} ${p.sellerName} ${p.category}`.toLowerCase().includes(q)));
+  $('grid').innerHTML=list.map(p=>`
+    <div class="pcard">
+      <span class="cat">${esc(p.category)}</span>
+      <h3>${esc(p.title)}</h3>
+      <p>${esc(p.desc||'')}</p>
+      <div class="meta">by ${esc(p.sellerName||'EasyPay user')} • ${Number(p.sales||0)} sold</div>
+      <div class="price">${fmt(p.price)}</div>
+      <div class="earn">Seller keeps ${fmt(sellerCutOf(p.price))} (80%) • EasyPay 20%</div>
+      ${buyButton(p)}
+    </div>`).join('');
+  $('statusLine').textContent=list.length?'':(products.length?'No products match — try another search.':'No products listed yet. Be the first seller! 💰');
+}
+async function loadProducts(){
+  try{
+    const snap=await getDocs(query(collection(db,'products'),where('active','==',true)));
+    products=[];snap.forEach(d=>products.push({id:d.id,...d.data()}));
+    products.sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
+    render();
+  }catch(e){
+    $('statusLine').textContent='Could not load the market right now. If you are the owner, deploy the latest firestore.rules (see RECOVERY-PLAN.md).';
+  }
+}
+function renderMine(){
+  const has=owned.size>0;
+  $('mineWrap').style.display=has?'':'none';
+  if(!has)return;
+  $('mineList').innerHTML=[...owned.values()].map(o=>{
+    const p=products.find(x=>x.id===o.productId);
+    const label=o.status==='paid'?'✅ Paid — delivery ready':o.status==='rejected'?'↩️ Refunded':'⏳ Platform check…';
+    return `<div class="mineRow"><div><b>${esc(o.title||p?.title||'Product')}</b> <span class="badgeSt st-${esc(o.status||'pending')}">${label}</span>
+      <div style="color:var(--muted);font-size:.85rem">${fmt(o.price)} • ${esc(o.createdAt?.seconds?new Date(o.createdAt.seconds*1000).toLocaleString():'')}</div></div>
+      ${o.status==='paid'?`<button class="btn gold" data-view="${esc(o.productId)}">📦 View Delivery</button>`:''}</div>`;
+  }).join('');
+}
+async function loadMine(){
+  owned=new Map();myBalance=0;
+  if(me){
+    try{
+      const snap=await getDocs(query(collection(db,'purchases'),where('buyerUid','==',me.uid)));
+      snap.forEach(d=>{const o=d.data();owned.set(o.productId,o)});
+      const u=await getDoc(doc(db,'users',me.uid));
+      if(u.exists()){myBalance=u.data().balance||0;myName=u.data().username||myName;}
+    }catch(e){}
+  }
+  $('walletChip').textContent=me?`Wallet: ${fmt(myBalance)}`:'';
+  renderMine();
+}
+async function viewDelivery(productId){
+  const p=products.find(x=>x.id===productId);
+  try{
+    const snap=await getDoc(doc(db,'productDeliveries',productId));
+    if(!snap.exists()){toast('The seller has not added the delivery yet — message them from their profile.');return}
+    currentDelivery=String(snap.data().delivery||'');
+    $('revealTitle').textContent='📦 '+(p?p.title:'Your product');
+    $('revealBody').innerHTML=/^https?:\/\//i.test(currentDelivery)
+      ? `Your download / delivery link:<br><a href="${esc(currentDelivery)}" target="_blank" rel="noopener">${esc(currentDelivery)}</a>`
+      : esc(currentDelivery);
+    $('reveal').style.display='block';
+    $('reveal').scrollIntoView({behavior:'smooth'});
+  }catch(e){toast('Could not open delivery: '+e.message)}
+}
+$('copyDelivery').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(currentDelivery);toast('Delivery copied 📋')}catch(e){toast('Copy it manually from the box above')}});
+$('closeReveal').addEventListener('click',()=>$('reveal').style.display='none');
+
+$('grid').addEventListener('click',async e=>{
+  const view=e.target.closest('[data-view]'); if(view){viewDelivery(view.dataset.view);return}
+  const buy=e.target.closest('[data-buy]'); if(!buy||!me)return;
+  const p=products.find(x=>x.id===buy.dataset.buy); if(!p)return;
+  const cut=sellerCutOf(p.price);
+  if(!confirm(`Buy "${p.title}" for ${fmt(p.price)}?\n\nSeller receives ${fmt(cut)} (80%). EasyPay keeps ${fmt(p.price-cut)} (20%).\nDelivery unlocks after a quick platform check.`))return;
+  buy.disabled=true;buy.textContent='Processing…';
+  try{
+    const result=await runTransaction(db,async tx=>{
+      const pRef=doc(db,'products',p.id), bRef=doc(db,'users',me.uid), purRef=doc(db,'purchases',`${p.id}_${me.uid}`);
+      const [pur,bSnap,prodSnap]=await Promise.all([tx.get(purRef),tx.get(bRef),tx.get(pRef)]);
+      if(pur.exists())return{already:true};
+      if(!prodSnap.exists()||prodSnap.data().active!==true)throw new Error('This product is no longer available.');
+      const price=prodSnap.data().price;
+      if(prodSnap.data().sellerUid===me.uid)throw new Error('You cannot buy your own listing.');
+      const bal=bSnap.exists()?(bSnap.data().balance||0):0;
+      if(bal<price)throw new Error('INSUFFICIENT');
+      const sellerCut=sellerCutOf(price);
+      tx.update(bRef,{balance:bal-price});
+      tx.update(pRef,{sales:(prodSnap.data().sales||0)+1});
+      tx.set(purRef,{productId:p.id,title:prodSnap.data().title,buyerUid:me.uid,buyerName:myName||'Buyer',sellerUid:prodSnap.data().sellerUid,price,sellerCut,commission:price-sellerCut,status:'pending',createdAt:serverTimestamp()});
+      return{already:false};
+    });
+    await loadMine();render();
+    toast(result.already?'You already bought this — see My Purchases 📦':'Paid ✅ Waiting for the quick platform check — delivery will appear in My Purchases.');
+  }catch(err){
+    buy.disabled=false;buy.textContent=`Buy Now — ${fmt(p.price)}`;
+    if(String(err.message||'').includes('INSUFFICIENT'))toast(`Not enough wallet balance (${fmt(myBalance)}). Top up on the Deposit page first.`);
+    else toast('Purchase failed: '+err.message);
+  }
+});
+$('mineList').addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(v)viewDelivery(v.dataset.view)});
+
+onAuthStateChanged(auth,async user=>{
+  me=user;
+  $('authArea').innerHTML=me?`<a href="#" id="logoutBtn">Log Out</a>`:`<a href="login.html">Log In</a>`;
+  const lo=$('logoutBtn'); if(lo)lo.addEventListener('click',async e=>{e.preventDefault();await signOut(auth);location.reload()});
+  if(me){try{const u=await getDoc(doc(db,'users',me.uid));if(u.exists())myName=u.data().username||''}catch(e){}}
+  await loadMine();render();
+});
+loadProducts();
+</script>
+</body>
+</html>

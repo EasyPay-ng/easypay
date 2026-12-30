@@ -251,6 +251,91 @@ async function loadAnonymousInbox(user,data){
 }
 
 
+/* ── EasyPay Market — sell digital products, keep 80% ── */
+function loadMarketSection(user,data){
+  const wrap=document.getElementById('marketSection');
+  if(!wrap||!user||wrap.dataset.wired)return; wrap.dataset.wired='1';
+  const CATS=['Flyer Templates','Study Notes','CV & Business Docs','Social Media Packs','Templates & Tools','Wallpapers & Art','Other'];
+  const sellerName=data.username||data.business||'EasyPay user';
+  const inp='width:100%;padding:10px;border-radius:10px;border:1px solid #ccc;margin:6px 0 12px;font-family:inherit';
+  wrap.innerHTML=`
+    <div class="no-plan" style="text-align:left">
+      <div class="no-plan-icon" style="text-align:center">🛒</div>
+      <h3 style="text-align:center">Sell on EasyPay Market <span style="font-size:12px;color:#009f4d">(keep 80%)</span></h3>
+      <p style="text-align:center">List a digital product below. Buyers pay from their wallet; you get <b>80% credited</b> after a quick platform check and EasyPay keeps 20%. <a href="market.html">Open the Market →</a></p>
+      <label style="font-weight:700;font-size:13px">Product title</label>
+      <input id="mkTitle" type="text" maxlength="80" placeholder="e.g. 100 WhatsApp Status Flyer Templates Pack" style="${inp}">
+      <label style="font-weight:700;font-size:13px">Price (₦100 – ₦50,000, multiples of 5)</label>
+      <input id="mkPrice" type="number" min="100" max="50000" step="5" placeholder="500" style="${inp}">
+      <label style="font-weight:700;font-size:13px">Category</label>
+      <select id="mkCat" style="${inp}">${CATS.map(c=>`<option>${escHtml(c)}</option>`).join('')}</select>
+      <label style="font-weight:700;font-size:13px">Description buyers see</label>
+      <textarea id="mkDesc" maxlength="300" rows="2" placeholder="What they get, why it is useful…" style="${inp}"></textarea>
+      <label style="font-weight:700;font-size:13px">Delivery (link or instructions — only paying buyers can see this)</label>
+      <input id="mkDelivery" type="text" maxlength="500" placeholder="Google Drive / Telegram / download link…" style="${inp}">
+      <button id="mkSell" type="button" style="background:#009f4d;color:#fff;border:none;padding:13px 22px;border-radius:999px;font-weight:800;cursor:pointer;width:100%;font-size:15px">List Product — I Keep 80% 💰</button>
+      <div id="mkStats" style="margin-top:16px;font-weight:700">Loading your sales…</div>
+      <h4 style="margin:18px 0 8px">My listings</h4>
+      <div id="mkListings">Loading…</div>
+      <h4 style="margin:18px 0 8px">My sales</h4>
+      <div id="mkSales">Loading…</div>
+    </div>`;
+
+  async function refreshMine(){
+    try{
+      const [ls,ss]=await Promise.all([
+        getDocs(query(collection(db,'products'),where('sellerUid','==',user.uid))),
+        getDocs(query(collection(db,'purchases'),where('sellerUid','==',user.uid)))
+      ]);
+      const listings=[]; ls.forEach(d=>listings.push({id:d.id,...d.data()}));
+      listings.sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
+      const row='display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid #e3e3e3;border-radius:12px;padding:10px 14px;margin-bottom:8px';
+      wrap.querySelector('#mkListings').innerHTML=listings.length?listings.map(p=>`<div style="${row}"><div><b>${escHtml(p.title)}</b><div style="font-size:12px;color:#666">₦${Number(p.price||0).toLocaleString()} • ${Number(p.sales||0)} sold${p.active===false?' • hidden':''}</div></div><button data-mkdel="${escHtml(p.id)}" style="background:#fff;border:1px solid #dc2626;color:#dc2626;border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:700">Delete</button></div>`).join(''):'<p style="color:#666">No listings yet — add your first product above.</p>';
+      const sales=[]; ss.forEach(d=>sales.push(d.data()));
+      sales.sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
+      const paid=sales.filter(s=>s.status==='paid').reduce((a,s)=>a+Number(s.sellerCut||0),0);
+      const pending=sales.filter(s=>s.status==='pending').reduce((a,s)=>a+Number(s.sellerCut||0),0);
+      wrap.querySelector('#mkStats').innerHTML=`💰 Earned (in wallet): ₦${paid.toLocaleString()} &nbsp;•&nbsp; ⏳ Pending platform check: ₦${pending.toLocaleString()}${paid>0?' &nbsp;•&nbsp; <a href="withdraw.html">Withdraw</a>':''}`;
+      wrap.querySelector('#mkSales').innerHTML=sales.length?sales.map(s=>`<div style="${row}"><div><b>${escHtml(s.title)}</b><div style="font-size:12px;color:#666">Buyer: ${escHtml(s.buyerName||'Buyer')} • ₦${Number(s.price||0).toLocaleString()}</div></div><span style="font-weight:700;color:${s.status==='paid'?'#009f4d':s.status==='rejected'?'#dc2626':'#b45309'}">${s.status==='paid'?'You earned ₦'+Number(s.sellerCut||0).toLocaleString():s.status==='rejected'?'Refunded':'Pending check'}</span></div>`).join(''):'<p style="color:#666">No sales yet. Share your product from market.html!</p>';
+    }catch(e){
+      const st=wrap.querySelector('#mkStats'); if(st)st.textContent='Could not load your sales yet.';
+    }
+  }
+
+  wrap.querySelector('#mkSell').onclick=async()=>{
+    const title=wrap.querySelector('#mkTitle').value.trim();
+    const price=Number(wrap.querySelector('#mkPrice').value);
+    const cat=wrap.querySelector('#mkCat').value;
+    const desc=wrap.querySelector('#mkDesc').value.trim();
+    const delivery=wrap.querySelector('#mkDelivery').value.trim();
+    if(title.length<3)return toast('Give your product a title (at least 3 characters).',true);
+    if(!Number.isInteger(price)||price<100||price>50000||price%5!==0)return toast('Price must be a whole number between ₦100 and ₦50,000, in multiples of 5.',true);
+    if(!delivery)return toast('Add the delivery link or instructions buyers receive after paying.',true);
+    if(delivery.length>500)return toast('Delivery text is too long (max 500 characters).',true);
+    const btn=wrap.querySelector('#mkSell'); btn.disabled=true; btn.textContent='Listing…';
+    try{
+      const ref=await addDoc(collection(db,'products'),{sellerUid:user.uid,sellerName,title,price,category:cat,desc,active:true,sales:0,createdAt:serverTimestamp()});
+      await setDoc(doc(db,'productDeliveries',ref.id),{sellerUid:user.uid,delivery,createdAt:serverTimestamp()});
+      toast('Listed on the Market 🎉 Find it at market.html');
+      wrap.querySelector('#mkTitle').value='';wrap.querySelector('#mkPrice').value='';wrap.querySelector('#mkDesc').value='';wrap.querySelector('#mkDelivery').value='';
+      refreshMine();
+    }catch(e){toast('Could not list product: '+e.message,true)}
+    btn.disabled=false; btn.textContent='List Product — I Keep 80% 💰';
+  };
+
+  wrap.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-mkdel]'); if(!b)return;
+    if(!confirm('Delete this listing? Past buyers keep their purchase.'))return;
+    try{
+      await deleteDoc(doc(db,'products',b.dataset.mkdel));
+      try{await deleteDoc(doc(db,'productDeliveries',b.dataset.mkdel))}catch(err){}
+      toast('Listing deleted.'); refreshMine();
+    }catch(err){toast('Could not delete: '+err.message,true)}
+  });
+
+  refreshMine();
+}
+
 /* ── EasyBio link page editor ── */
 function normalizeBioUrl(raw){
   let u=String(raw||'').trim();
@@ -516,6 +601,7 @@ function loadBioEditor(user,data){
 <div id="teamsSection"></div>
 
 <div id="bioSection" style="margin:20px 16px 0"></div>
+<div id="marketSection" style="margin:20px 16px 0"></div>
 
 <div id="inboxSection" style="margin:20px 16px 0"></div>
 

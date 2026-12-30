@@ -18,6 +18,9 @@ rules_version = '2';
 //   /publicProfiles/{username}    – public sender-facing profile mirror
 //   /messages/{id}                – anonymous ask messages
 //   /quizScores/{id}              – trivia leaderboard scores
+//   /products/{id}                – EasyPay Market listings (public read)
+//   /productDeliveries/{id}       – delivery links (seller + paid buyers only)
+//   /purchases/{productId_uid}    – market sales; 80% seller / 20% EasyPay
 //   /teams/{teamId}               – ajo teams (7/14/30-day cycles)
 //   /teams/{teamId}/members/{uid} – team positions; one member packs per round
 //
@@ -273,6 +276,84 @@ service cloud.firestore {
         allow delete: if isPrivileged() || isOwner(memberUid) ||
           (isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.ownerId == request.auth.uid);
       }
+    }
+
+    // ── EasyPay Market (users sell digital products; 80/20 split) ──
+    // Sellers keep 80% of every sale (credited by admin after a quick check);
+    // EasyPay keeps 20% (the commission stays with the owner, since buyer
+    // top-ups already land in the owner's account).
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasOnly(['sellerUid', 'sellerName', 'title', 'price', 'category', 'desc', 'active', 'sales', 'createdAt']) &&
+        request.resource.data.sellerUid == request.auth.uid &&
+        request.resource.data.sellerName is string &&
+        request.resource.data.sellerName.size() >= 1 && request.resource.data.sellerName.size() <= 80 &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 80 &&
+        request.resource.data.desc is string && request.resource.data.desc.size() <= 300 &&
+        request.resource.data.price is int &&
+        request.resource.data.price >= 100 && request.resource.data.price <= 50000 &&
+        request.resource.data.price % 5 == 0 &&
+        request.resource.data.category in ['Flyer Templates', 'Study Notes', 'CV & Business Docs', 'Social Media Packs', 'Templates & Tools', 'Wallpapers & Art', 'Other'] &&
+        request.resource.data.active == true &&
+        request.resource.data.sales == 0 &&
+        request.resource.data.createdAt == request.time;
+      // Seller edits own listing; any signed-in buyer may bump the sales counter by exactly 1
+      allow update: if isPrivileged() ||
+        (isSignedIn() && resource.data.sellerUid == request.auth.uid &&
+         request.resource.data.sellerUid == resource.data.sellerUid &&
+         request.resource.data.createdAt == resource.data.createdAt) ||
+        (isSignedIn() &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sales']) &&
+         request.resource.data.sales == resource.data.sales + 1);
+      allow delete: if isPrivileged() ||
+        (isSignedIn() && resource.data.sellerUid == request.auth.uid);
+    }
+
+    // Delivery links live apart from the public listing: only the seller,
+    // an admin, or a buyer whose purchase is marked 'paid' may read them.
+    match /productDeliveries/{productId} {
+      allow read: if isPrivileged() ||
+        (isSignedIn() && resource.data.sellerUid == request.auth.uid) ||
+        (isSignedIn() &&
+         exists(/databases/$(database)/documents/purchases/$(productId + '_' + request.auth.uid)) &&
+         get(/databases/$(database)/documents/purchases/$(productId + '_' + request.auth.uid)).data.buyerUid == request.auth.uid &&
+         get(/databases/$(database)/documents/purchases/$(productId + '_' + request.auth.uid)).data.status == 'paid');
+      allow create, update: if isSignedIn() &&
+        request.resource.data.sellerUid == request.auth.uid &&
+        exists(/databases/$(database)/documents/products/$(productId)) &&
+        get(/databases/$(database)/documents/products/$(productId)).data.sellerUid == request.auth.uid &&
+        request.resource.data.delivery is string &&
+        request.resource.data.delivery.size() >= 1 && request.resource.data.delivery.size() <= 500;
+      allow delete: if isPrivileged() ||
+        (isSignedIn() && resource.data.sellerUid == request.auth.uid);
+    }
+
+    // One purchase doc per buyer+product (deterministic id prevents duplicates).
+    // The 80/20 split is validated against the live product price.
+    match /purchases/{purchaseId} {
+      allow read: if isPrivileged() ||
+        (isSignedIn() && (resource.data.buyerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid));
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasOnly(['productId', 'title', 'buyerUid', 'buyerName', 'sellerUid', 'price', 'sellerCut', 'commission', 'status', 'createdAt']) &&
+        request.resource.data.buyerUid == request.auth.uid &&
+        request.resource.data.sellerUid != request.auth.uid &&
+        request.resource.data.buyerName is string && request.resource.data.buyerName.size() <= 80 &&
+        request.resource.data.title is string && request.resource.data.title.size() <= 80 &&
+        exists(/databases/$(database)/documents/products/$(request.resource.data.productId)) &&
+        get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.sellerUid == request.resource.data.sellerUid &&
+        get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.title == request.resource.data.title &&
+        get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.price == request.resource.data.price &&
+        request.resource.data.price is int &&
+        request.resource.data.sellerCut is int && request.resource.data.commission is int &&
+        request.resource.data.sellerCut + request.resource.data.commission == request.resource.data.price &&
+        request.resource.data.commission * 100 >= request.resource.data.price * 15 &&
+        request.resource.data.commission * 100 <= request.resource.data.price * 25 &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.createdAt == request.time;
+      // Only admin approves (credits seller 80%) or rejects (refunds buyer)
+      allow update, delete: if isPrivileged();
     }
 
     // ── Collection group read for admin withdrawal management ─

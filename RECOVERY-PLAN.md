@@ -478,3 +478,12 @@ no money movement, no login required to play):
 - Created countdowns are kept in localStorage (`easypay_countdowns`, max 10) with copy/open/delete - a simple "my countdowns" list on the phone.
 - No params = live demo counting to next New Year. Homepage hero links to it beside Trivia. No Firestore rules needed.
 - To do (owner): none technical; demo it in WhatsApp Status with a real event link.
+
+## 17. EasyPay Market — users earn 80%, owner earns 20% (2026-12-30)
+- New `market.html`: public marketplace where users sell digital products (template packs, notes, CV docs...). Search + category chips, seller name, price, "Seller keeps 80%" on every card. Browsing needs no login.
+- Buy flow: signed-in buyer pays from wallet in a Firestore transaction (debit buyer, sales+1, purchase doc `purchases/{productId}_{buyerUid}` status pending with sellerCut=floor(price*0.8), commission=rest). No self-buy, no duplicate buys.
+- Admin approval (`admin-sales.html`, linked from Admin hub): Approve credits seller 80% to wallet (batch) and marks paid; Reject refunds buyer in full. Owner's 20% stays with EasyPay (top-ups already land in owner's account) and the page totals commission earned/pending.
+- Delivery lives in `productDeliveries/{productId}` separate from public listing; rules allow read only by seller, admin, or buyer whose purchase status=='paid'. Before approval buyers see it as pending in My Purchases.
+- Dashboard `#marketSection`: list product (title/price ₦100–50,000 multiples of 5/category/desc/delivery), my listings with delete, my sales with credited vs pending earnings, link to withdraw.
+- Rules: products public read + strict create; purchases validate price/title/seller against live product and commission within 15–25% (target 20%); updates to purchases admin-only. Deploy rules (see checklist) before marketplace works live.
+- Honest-money note: earnings come only from real product sales — no deposit/invite commissions (old referral commissions remain off). Future: Cloud Functions to move balance changes server-side (existing phase-2 TODO) before scaling payouts.
