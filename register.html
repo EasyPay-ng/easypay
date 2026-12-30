@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Register — EasyPay</title>
-<meta name="description" content="Create your EasyPay investment account and start earning daily">
+<meta name="description" content="Create your EasyPay Savings Club account and start saving toward your goals">
 <link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@ h2{color:#1a2e1a;font-size:22px;font-weight:700;margin-bottom:6px}
   <h2>Create Account</h2>
 <a class="easypay-telegram" href="https://t.me/easypayngn" target="_blank" rel="noopener noreferrer">Join us on Telegram ↗</a>
 
-  <p class="sub">Start your investment journey today</p>
+  <p class="sub">Start saving toward your goals today</p>
 
   <div class="input-group" id="ig-username">
     <label>Username</label>
@@ -196,12 +196,14 @@ document.getElementById('registerBtn').addEventListener('click',async()=>{
         fullname:fullname,
         email:email,
         referral:referral,
-        balance:10,
+        balance:0,
         plan:'none',
         activePlan:null,
+        savingGoal:null,
+        ajoCircle:null,
         referralBalance:0,
         createdAt:serverTimestamp(),
-        transactions:[{amount:10,type:'Welcome Bonus',date:new Date().toLocaleString()}]
+        transactions:[]
       });
 
       }catch(profileError){

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Login — EasyPay</title>
-<meta name="description" content="Login to your EasyPay investment account">
+<meta name="description" content="Login to your EasyPay Savings Club account">
 <link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -136,7 +136,7 @@ loginBtn.addEventListener('click',async()=>{
     }
 
     // Admin redirect (Firestore role, or approved admin email list)
-    const ADMIN_EMAILS=['easypay27.ng@gmail.com','anointedchidi7@gmail.com'];
+    const ADMIN_EMAILS=['easypay27.ng@gmail.com']; // OWNER ONLY — former developer access removed (see RECOVERY-PLAN.md)
     const isAdmin=userData.role==='admin'||
       ADMIN_EMAILS.includes((user.email||'').toLowerCase());
     if(isAdmin){

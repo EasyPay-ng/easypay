@@ -1,15 +1,22 @@
 rules_version = '2';
 
 // ─────────────────────────────────────────────
-// EasyPay Firestore Security Rules
+// EasyPay Savings Club — Firestore Security Rules (v3)
 // ─────────────────────────────────────────────
 // Deploy: firebase deploy --only firestore:rules
+// IMPORTANT: deploy this file, or the former developer's admin email below
+// remains removed only in the code — the live Firebase project still uses
+// the previously deployed rules until you deploy. See RECOVERY-PLAN.md.
 //
 // Data layout:
-//   /users/{uid}                  – user profiles
+//   /users/{uid}                  – profiles with balance, savingGoal, ajoCircle
 //   /users/{uid}/withdrawals/     – withdrawal requests
 //   /users/{uid}/transactionHistory – tx logs
 //   /deposits/{id}                – deposit requests
+//
+// TODO (phase 2): move all balance changes server-side (Cloud Functions) so
+// members can never edit their own balance from the browser. The client-side
+// flows currently rely on owner updates to the savingGoal/ajoCircle fields.
 // ─────────────────────────────────────────────
 
 service cloud.firestore {
@@ -30,11 +37,13 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    // OWNER ONLY. The former developer's email was removed when the project
+    // was pivoted to a savings club — add no one else here without intending
+    // to give them full admin access to every member's data.
     function isAdminEmail() {
       return isSignedIn() &&
         request.auth.token.email in [
-          'easypay27.ng@gmail.com',
-          'anointedchidi7@gmail.com'
+          'easypay27.ng@gmail.com'
         ];
     }
 
@@ -62,7 +71,7 @@ service cloud.firestore {
       allow create: if isOwner(uid) &&
         request.resource.data.keys().hasAll(['username', 'email']) &&
         request.resource.data.balance is number &&
-        request.resource.data.balance <= 100 &&  // welcome bonus cap
+        request.resource.data.balance <= 100 &&  // signup balance cap (new signups start at 0)
         !('role' in request.resource.data) &&     // can't self-assign admin
         !('suspended' in request.resource.data) && // can't set own suspension
         !('referralCredited' in request.resource.data);

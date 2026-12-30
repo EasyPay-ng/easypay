@@ -1,0 +1,224 @@
+# EasyPay Recovery Plan — What We Have & What To Turn It Into
+
+> The developer who built/handed over this site has blocked the owner.
+> This document is the audit of the code in this repo and a plan to salvage it
+> into something legal, payable, and yours.
+
+## 1. What you actually have (audited 2026-12-30)
+
+This is **not** a complete company. It is a static website (14 HTML pages,
+no server code in this repo) talking directly to Firebase.
+
+| Piece | Pages | What it does |
+|---|---|---|
+| Marketing site | `index.html`, `terms.html`, `contact.html` | Landing page, plan prices, Telegram link |
+| Accounts | `register.html`, `login.html`, `reset-password.html`, `profile.html` | Sign up / login with Firebase Auth |
+| User dashboard | `dashboard.html` | Shows balance, credits "daily earnings" automatically, withdraw capital |
+| Invest | `invest.html` | 6 plans (see §2) |
+| Money in | `deposit.html` + `admin-deposit.html` | User says "I sent a bank transfer", admin approves, balance is credited |
+| Money out | `withdraw.html` + `admin-withdraw.html` | User requests withdrawal, admin approves/rejects |
+| Referrals | `referral.html` | Commission credited when a referred user invests |
+| Admin | `admin.html`, `admin-users.html` | Manage users, deposits, withdrawals |
+| Backend | Firebase project `easypay-6bce8` (Auth + Firestore) | All user/balance data lives there — **none of it is in this repo** |
+| Security rules | `firestore.rules` | Who is allowed to read/write balances. Two admin emails hard-coded |
+
+Useful things that **are** worth keeping: the design/UI, login/registration,
+the manual deposit-approval flow, the withdrawal-request flow, the admin
+panels, and the Firestore security rules structure. Roughly 70% of the code
+can be reused for a legitimate product.
+
+## 2. The problem with running it as-is (do not take new deposits on these plans)
+
+The current plans promise, in 30 days:
+
+| You pay | Promised daily | After 30 days you get back | Return |
+|---|---|---|---|
+| ₦1,000 | ₦100/day | ₦4,000 | +300% in one month |
+| ₦2,000 | ₦200/day | ₦8,000 | +300% |
+| ₦3,000 | ₦300/day | ₦12,000 | +300% |
+| ₦5,000 | ₦234/day | ₦12,020 | +140% |
+| ₦10,000 | ₦434/day | ₦23,020 | +130% |
+| ₦20,000 | ₦867/day | ₦46,010 | +130% |
+
+No legal business earns 130–300% every month, every month, reliably. There
+are only two ways such a system pays early users: (a) new users' deposits pay
+old users (a Ponzi structure — it collapses and people lose money, and
+operating unlicensed investment schemes is illegal in Nigeria), or
+(b) it simply stops paying. Either way the person whose name/Gmail is on the
+business — you — carries the blame and the debt. **Freeze new deposits on
+these plans until we pivot.**
+
+## 3. FIRST: reclaim ownership (before building anything)
+
+The code is worthless if the developer still controls the backend. Check —
+in this order — who owns each of these today:
+
+- [ ] **Firebase project `easypay-6bce8`** — who is Owner in console.cloud.google.com?
+      If it's the developer, create a **new Firebase project under your own
+      Google account** and we re-point the code (the config is copy-pasted in
+      every HTML file, so this is a mechanical change). Do not rely on his.
+- [ ] **Admin Gmail accounts** — `easypay27.ng@gmail.com` (business, hopefully
+      yours) and `anointedchidi7@gmail.com` (hard-coded as admin in
+      `firestore.rules` and every admin page). If the second one is the
+      developer's, he can still enter the admin panel and approve
+      withdrawals to himself. It must be removed everywhere.
+- [ ] **GitHub repo** `EasyPay-ng/easypay` — who owns the org? You need Owner role.
+- [ ] **Domain & hosting** (wherever the `.html` files are deployed).
+- [ ] **Cloudinary account** — the logo/images (`dq7fpxfbc`) are hosted there.
+- [ ] **Telegram** `@easypayngn` linked on the site.
+- [ ] **Live liabilities** — are there real users with balances/deposits in
+      Firestore right now? Export the `users`, `deposits`, `withdrawals`
+      collections (Firebase console → Firestore → Export) before touching
+      anything. If people are owed money, that list is your payout list.
+
+Until this is confirmed, treat the Firebase project as compromised: rotate
+who has access, then we'll swap in a project you fully control.
+
+## 4. What we can turn it into — options
+
+### Option A (recommended): Savings Club / Digital Ajo
+Keep the wallet, kill the gambling math.
+- Plans become **savings goals**: "Save ₦50,000 toward rent in 90 days",
+  "Daily ajo ₦1,000 for 30 days", group/esusu circles where members take
+  turns receiving the pooled pot — fully recorded in the app.
+- Users deposit their **own** money (same manual-transfer + admin-approval
+  flow already built) and withdraw **their own** money. No promised returns,
+  no "₦100/day profit" — so the app can never owe money it doesn't have.
+- Money made from: a small transparent admin/contribution fee per group or
+  per withdrawal, or a monthly "club" fee. Typical ajo collectors already
+  take a cut, so people understand this model.
+- Reuse: ~70% (auth, dashboard, deposit, withdraw, admin panels). Remove:
+  daily-credit auto-earnings in `dashboard.html`, the "% returns" marketing,
+  referral commissions (or replace with a small flat thank-you fee).
+- Effort: days, not months. No licence needed to run a record-keeping/
+  savings-circle tool for your own members (do not pool/hold public funds
+  without advice — the fee-for-service/record model is the safe lane).
+
+### Option B: POS Agent / Trader Ledger ("customer balance book")
+Turn it into a private tool for POS agents, traders, or money lenders:
+each customer has a balance, the agent records deposits, withdrawals,
+loans and repayments; admin panel already fits this.
+- Income: sell/subscribe it to agents (₦1,000–3,000/month each is the
+  going rate for agent tools).
+- Reuse: ~60% (dashboard, transactions, admin-users). Strip the public
+  marketing site entirely — login-only product.
+- Best if you personally know many POS agents/traders who'd pay.
+
+### Option C: Landing page + waitlist only
+Keep `index.html` design, remove sign-up/invest, collect WhatsApp/email
+sign-ups for a future product. Fastest option (hours), but makes no money
+by itself and wastes the working dashboard/admin code.
+
+### Option D: Clean it up and sell the template
+Strip Firebase keys/admin emails, genericise the branding, sell as a
+"wallet dashboard template". Lowest return, saturated market, and buyers
+mostly use such templates for the same unsustainable plans — not
+recommended.
+
+## 5. Recommended next steps
+
+1. You confirm §3 ownership (especially Firebase + the two admin Gmails).
+2. Pick A or B above.
+3. We rebuild on **your own** Firebase project: rebrand, remove
+   `handleDailyCredit` auto-earnings, rewrite `terms.html` honestly
+   (no guaranteed returns), replace plan cards with savings goals,
+   fix the hard-coded admin emails to only yours.
+4. Export any existing user balances first; communicate honestly with
+   those users about the change and repay/record what's owed.
+5. Relaunch small: 20–50 trusted users from your own circle first.
+
+## 6. Things already in the code that must change, whichever option
+
+- `ADMIN_EMAILS` hard-coded in 5 files + `firestore.rules` → only your email.
+- Firebase config copy-pasted in every page → one shared config file.
+- Anyone logged in can currently edit their own `balance` from the browser
+  console in some flows (`firestore.rules` only checks it's a number) →
+  balances must only be moved by admin/server-side code. This needs a
+  proper fix before real money touches it again.
+- Referral commission auto-credit in `referral.html` → review/remove.
+- All "guaranteed daily returns" copy in `index.html` / `invest.html`.
+
+---
+
+## 7. UPDATE 2026-12-30 — Pivot built (Savings Club v1)
+
+Owner confirmed: they own the project, direction = **Savings Club / Digital Ajo**.
+The rebuild is done in this branch. Tests: `node --test tests/*.test.cjs` → 28 passing
+(includes new `tests/savings-club.test.cjs` guarding against the old promises returning).
+
+### What changed
+- **`index.html`** — rebranded to EasyPay Savings Club. Investment-return cards replaced
+  with savings goals (Emergency Fund, Rent, School Fees…) and ajo circles (pot = members ×
+  contribution, explained honestly). **Fake animated counters (3,082 users / ₦1,087,000)
+  removed** — they were not real statistics.
+- **`invest.html`** (filename kept so existing links work) — now "Savings Goals & Ajo Circles":
+  - Personal goals: pick a target, set your own contribution amount/frequency, first
+    contribution moves from your balance into `savingGoal`. Add more any time from the
+    dashboard; move it all back to balance any time. **No earnings are ever created.**
+  - Ajo circles: join a template circle (5/10/20 members). No money taken on joining —
+    `ajoCircle` is saved as *pending*, admin confirms slot/turn order, fee shown upfront.
+- **`dashboard.html`** — `handleDailyCredit` (auto-crediting daily earnings) **deleted**.
+  Shows goal progress, ajo circle, add-to-goal, withdraw-savings-to-balance.
+  Members with an old `investment` see a wind-down card: return **principal only**,
+  no promised earnings added.
+- **`referral.html`** — commission auto-credit **deleted**. Now invite-tracking only:
+  who joined with your code and whether they started saving. Pre-existing
+  `referralBalance` (legacy) can still be moved to main balance.
+- **`register.html`** — free ₦10 welcome balance removed (new accounts start at ₦0).
+- **`withdraw.html`, `admin-users.html`, `admin-withdraw.html`** — "Plan" labels now show
+  savings goal / ajo circle first, falling back to old-plan names for legacy records.
+- **`terms.html`** — rewritten (v3.0): savings + ajo explained, "no guaranteed returns",
+  old plans discontinued, fees shown upfront, not-a-bank retained.
+- **Security — former developer removed everywhere:**
+  - Admin email `anointedchidi7@gmail.com` removed from all admin pages, `login.html`,
+    `firestore.rules`, and terms contact. Only `easypay27.ng@gmail.com` remains.
+  - Deposit account in `deposit.html` was the developer's **personal** Opay account
+    (in the name Onyeka Annointed Chidi) — replaced with a `0000000000` placeholder
+    + setup warning. **You must insert your own account (see checklist below).**
+  - WhatsApp number in `contact.html` was also his — removed; placeholder link left
+    with an HTML comment for your own number.
+  - Test fixtures updated to match (owner admin email; ₦0 signup balance).
+
+### ⚠️ Owner checklist — only you can do these (before taking anyone's money)
+1. **Deposit account:** in `deposit.html`, replace account number `0000000000`, bank name,
+   and account name with **your own** business account, then delete the red "Setup needed"
+   banner. Until then, do not accept transfers.
+2. **WhatsApp:** in `contact.html`, replace `href="#"` with `https://wa.me/234YOURNUMBER`.
+   Also check who owns the WhatsApp group linked from `dashboard.html`
+   (`chat.whatsapp.com/IkdKPmEPinXBgt21GBYBws`) and the Telegram `@easypayngn` — if they
+   are his, create new ones under your accounts and update the links.
+3. **Deploy the new rules:** run `firebase deploy --only firestore:rules`.
+   Until you deploy, the *live* Firebase project still runs the old rules (which still
+   list the developer as admin) even though the code no longer does.
+4. **Firebase console:** confirm **you** are Owner of project `easypay-6bce8` (IAM →
+   remove the former developer), and change any passwords/settings he knows.
+5. **Existing members:** export `users`/`deposits`/`withdrawals` first. Send the wind-down
+   message below, then let members use the dashboard's "return my money" button for old
+   plan principal. Decide case-by-case (from your records) if anyone was misled.
+6. **Ajo admin fee:** the app currently takes no automatic fee and tells members any fee
+   "will be shown before the circle starts". Decide your fee (e.g. a flat amount per
+   cycle), collect it manually, and state it to the group before round 1. Update
+   `invest.html`/`terms.html` wording with the actual amount once decided.
+7. **Test end-to-end with ₦100:** register a test account → submit deposit → approve it
+   in `admin-deposit.html` → start a goal → add funds → withdraw savings to balance →
+   request bank withdrawal → approve in `admin-withdraw.html`.
+8. **Phase 2 (before scaling):** add Cloud Functions so balances can only be changed
+   server-side. Today a determined member could still edit their own Firestore doc
+   from the browser — the rules limit *which fields* they can touch, not the amount.
+
+### Suggested message to existing members
+> Hello everyone, update from EasyPay: we have changed from the old daily-earnings
+> plans to a **Savings Club** (savings goals + ajo circles). The old plans promised
+> returns we cannot honestly pay, so they are closed. Any money you put in is still
+> yours: log in and tap "Return my money to balance" on your dashboard to get your
+> principal back, then withdraw to your bank as usual. From now on EasyPay will only
+> help you save your own money towards goals — no promised returns. Thank you for
+> understanding, and sorry for the change.
+
+### Known limitations of v1 (honest list)
+- One active savings goal + one ajo circle per member (by design — keeps records clear).
+- Ajo rotation payouts are coordinated by the admin (slot confirmation), not automated.
+- No Cloud Functions yet (see checklist #8); deposits/withdrawals remain manual
+  bank-transfer + admin approval, as before.
+- Firebase config is still duplicated in each page (kept intentionally so the
+  existing test harness continues to work); consolidate in a later refactor.

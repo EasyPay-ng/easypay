@@ -155,7 +155,7 @@ async function submitWithdrawal(uid){
     const userData=userDoc.exists()?userDoc.data():{};
     const balance=userData.balance||0;
     if(amount>balance){toast('Insufficient balance',true);resetBtn();return}
-    const plan=userData.activePlan||userData.investment?.planName||userData.plan||'N/A';
+    const plan=userData.savingGoal?.name||userData.ajoCircle?.name||userData.activePlan||userData.investment?.planName||userData.plan||'N/A'; // stored as 'plan' for admin panel compatibility
 
     await updateDoc(userRef,{balance:balance-amount,hasWithdrawals:true});
     await addDoc(collection(userRef,'withdrawals'),{
