@@ -273,3 +273,46 @@ every round**. The fixed template circles from v1 are replaced by real teams:
   as “position just taken — pick another”.
 - Admins manage teams they own/are in; there is no global admin team-moderation
   screen yet (phase 2).
+
+---
+
+## 9. UPDATE 2026-12-30 — Owner constraint: fully online, no physical interaction → EasyFlyer
+
+Owner rejected the savings-club-only direction and all subscription/ledger ideas,
+and clarified: **"just not related to me physically interacting"** — the product
+must be fully online, self-serve, with no face-to-face selling, deliveries or
+meeting users. Owner also has no existing audience yet.
+
+### Chosen direction: EasyFlyer (WhatsApp status / Instagram flyer maker)
+- `flyer.html` (new): type business name/headline/details/price/WhatsApp number,
+  pick a template, live canvas preview, download PNG in WhatsApp Status (9:16),
+  Instagram square (1:1) or portrait (4:5) sizes. Designs can be saved/reloaded/
+  deleted (`flyers` Firestore collection, owner-only rules added).
+- Templates: 2 free (Classic Green, Big Sale Alert) + 4 premium (Royal Gold,
+  Fresh Food, Tech Dark, Salon Glow). Premium preview is free; downloading a
+  premium flyer offers a **one-time ₦500 unlock of ALL premium templates**
+  charged from the member's EasyPay wallet (`premiumFlyers` flag, no watermark
+  ever after). Top-ups reuse the existing bank-transfer + admin-approval deposit flow.
+- Free downloads carry a small "Made with EasyFlyer by EasyPay" mark — every
+  shared status is an advert, which is how a no-audience product gets its first
+  users (sellers sharing flyers in WhatsApp/IG). Owner promotes only online
+  (posts flyer demos in seller groups / on status), never in person.
+- `index.html` is now the EasyFlyer landing page; dashboard's third quick action
+  is now **Flyers**, linking to the maker. Savings Club / ajo code remains in place
+  underneath (not deleted) so the pivot is reversible.
+- Tests: `tests/flyer.test.cjs` (templates, ₦500 wallet unlock, canvas download,
+  owner-scoped saved designs, homepage/dashboard links). Suite: 33 passing.
+
+### Owner next steps for EasyFlyer
+1. Deploy latest rules again: `firebase deploy --only firestore:rules`
+   (adds the `flyers` collection; without it, "Save Design" will fail — downloading
+   still works).
+2. Do the earlier owner checklist (own deposit account in `deposit.html`, own
+   WhatsApp number, Firebase ownership) — wallet top-ups fund premium unlocks.
+3. Make 3 demo flyers for popular seller types (food seller, fashion, data seller),
+   post them in 2–3 online seller WhatsApp/Telegram groups with the line
+   "Make yours free — link in bio", and pin your own EasyFlyer link on your status.
+4. Honest competition note: Canva is free — EasyFlyer wins on speed (1 minute),
+   WhatsApp-status sizing, and Nigerian seller templates/prices in ₦. If free
+   users share widely but nobody buys premium, add Paystack later and/or a
+   ₦300 "remove watermark for this one flyer" micro-option.

@@ -13,6 +13,7 @@ rules_version = '2';
 //   /users/{uid}/withdrawals/     – withdrawal requests
 //   /users/{uid}/transactionHistory – tx logs
 //   /deposits/{id}                – deposit requests
+//   /flyers/{flyerId}             – EasyFlyer saved designs
 //   /teams/{teamId}               – ajo teams (7/14/30-day cycles)
 //   /teams/{teamId}/members/{uid} – team positions; one member packs per round
 //
@@ -145,6 +146,18 @@ service cloud.firestore {
 
       // Only admin can delete
       allow delete: if isPrivileged();
+    }
+
+    // ── Flyer Designs (EasyFlyer saved designs) ──
+    match /flyers/{flyerId} {
+      allow read: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isPrivileged());
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.templateId is string &&
+        request.resource.data.headline is string && request.resource.data.headline.size() <= 120;
+      allow update, delete: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isPrivileged());
     }
 
     // ── Ajo Teams (7/14/30-day contribution cycles) ──

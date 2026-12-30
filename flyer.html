@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flyer Maker — EasyFlyer by EasyPay</title>
+<meta name="description" content="Create beautiful WhatsApp status and Instagram flyers in 1 minute. Free templates, or unlock all premium templates for ₦500 one-time.">
+<link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g1:#009f4d;--g2:#00c261;--g3:#00e676;--bg:#f0f7f4;--card:#fff;--text:#1a2e1a;--muted:#6b7c6b;--shadow:0 4px 20px rgba(0,80,40,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--text);padding-bottom:40px}
+header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(0,80,40,.2)}
+.h-left{display:flex;align-items:center;gap:12px}
+.back-btn{background:rgba(255,255,255,.15);border:none;color:#fff;padding:8px 16px;border-radius:10px;cursor:pointer;font-weight:600;font-family:'Poppins';font-size:14px}
+.back-btn:hover{background:rgba(255,255,255,.25)}
+.h-title{font-weight:700;font-size:17px}
+.pill{background:rgba(255,255,255,.15);padding:7px 14px;border-radius:999px;font-weight:600;font-size:13px;backdrop-filter:blur(4px)}
+.wrap{max-width:1100px;margin:auto;padding:24px 16px}
+.intro{text-align:center;margin-bottom:24px}
+.intro h2{font-size:26px;font-weight:800;margin-bottom:8px}
+.intro h2 span{color:var(--g1)}
+.intro p{color:var(--muted);font-size:14px;max-width:640px;margin:auto;line-height:1.6}
+.layout{display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start}
+.panel{background:var(--card);border-radius:18px;padding:22px;box-shadow:var(--shadow);margin-bottom:20px}
+.panel h3{font-size:16px;font-weight:700;margin-bottom:14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-weight:600;font-size:13px;margin-bottom:4px;color:#444}
+.field input,.field select{width:100%;padding:11px 14px;border:2px solid #e0e8e3;border-radius:10px;font-size:14px;font-family:'Poppins'}
+.field input:focus,.field select:focus{border-color:var(--g1);outline:none;box-shadow:0 0 0 3px rgba(0,159,77,.1)}
+.templates{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tpl-btn{border:3px solid transparent;border-radius:12px;padding:0;cursor:pointer;overflow:hidden;background:#fff;font-family:'Poppins';transition:.2s;text-align:left}
+.tpl-btn:hover{transform:translateY(-2px)}
+.tpl-btn.selected{border-color:var(--g1);box-shadow:0 6px 18px rgba(0,159,77,.25)}
+.tpl-swatch{height:64px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px}
+.tpl-name{font-size:11px;font-weight:700;padding:6px 8px 2px;color:var(--text)}
+.tpl-tag{font-size:10px;font-weight:700;padding:0 8px 8px}
+.tag-free{color:var(--g1)} .tag-premium{color:#e65100}
+.preview-box{display:flex;flex-direction:column;align-items:center;gap:14px;position:sticky;top:90px}
+#flyerCanvas{width:100%;max-width:380px;height:auto;border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.25);background:#006b35}
+.btn{width:100%;padding:13px;border:none;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;font-family:'Poppins';transition:.2s}
+.btn-green{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;box-shadow:0 4px 14px rgba(0,159,77,.25)}
+.btn-green:hover{transform:translateY(-2px)}
+.btn-orange{background:linear-gradient(135deg,#e65100,#ff9800);color:#fff;box-shadow:0 4px 14px rgba(255,152,0,.3)}
+.btn-orange:hover{transform:translateY(-2px)}
+.btn-ghost{background:#fff;color:var(--g1);border:2px solid var(--g1)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-row{display:flex;gap:10px;width:100%}
+.note{font-size:12px;color:var(--muted);line-height:1.6;text-align:center}
+.saved-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.saved-card{background:#fff;border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.saved-card strong{font-size:14px}
+.saved-card p{font-size:12px;color:var(--muted);margin:4px 0 10px;line-height:1.5}
+.saved-card .btn-row .btn{padding:9px;font-size:12px}
+.section-title{font-size:18px;font-weight:700;margin:28px 0 14px;display:flex;align-items:center;gap:8px}
+.section-title::before{content:'';width:4px;height:18px;background:linear-gradient(180deg,var(--g1),var(--g3));border-radius:2px}
+.empty-box{background:#fff;border:2px dashed #c8e6c9;border-radius:16px;padding:24px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);background:#1a2e1a;color:#fff;padding:14px 24px;border-radius:12px;font-size:14px;font-weight:500;z-index:10000;transition:transform .4s;box-shadow:0 8px 30px rgba(0,0,0,.2);max-width:90%;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.error{background:#c62828}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.preview-box{position:static;order:-1}}
+</style>
+<link rel="stylesheet" href="assets/telegram.css">
+<link rel="stylesheet" href="assets/advanced-ui.css">
+</head>
+<body>
+
+<header>
+  <div class="h-left">
+    <button class="back-btn" onclick="location.href='dashboard.html'">← Back</button>
+    <div class="h-title">🎨 EasyFlyer Maker</div>
+  </div>
+  <span class="pill">Wallet: ₦<span id="balance">0</span></span>
+</header>
+<a class="easypay-telegram" href="https://t.me/easypayngn" target="_blank" rel="noopener noreferrer">Join us on Telegram ↗</a>
+
+<div class="wrap">
+  <div class="intro">
+    <h2>Make a flyer that <span>brings customers</span></h2>
+    <p>Type your business details, pick a template, download the picture and post it on WhatsApp status or Instagram. No design skills needed.</p>
+  </div>
+
+  <div class="layout">
+    <!-- CONTROLS -->
+    <div>
+      <div class="panel">
+        <h3>1 · Your details</h3>
+        <div class="field"><label>Business name</label><input type="text" id="fBusiness" value="Ada Fashion House" maxlength="40"></div>
+        <div class="field"><label>Headline (big text)</label><input type="text" id="fHeadline" value="GRAND SALE — UP TO 50% OFF!" maxlength="60"></div>
+        <div class="field"><label>Details / offer</label><input type="text" id="fDetails" value="Ankara, lace & ready-to-wear. New stock just arrived!" maxlength="90"></div>
+        <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field"><label>Price / badge text</label><input type="text" id="fPrice" value="FROM ₦5,000" maxlength="24"></div>
+          <div class="field"><label>WhatsApp number</label><input type="text" id="fWhatsapp" value="0803 000 0000" maxlength="20"></div>
+        </div>
+        <div class="field"><label>Flyer size</label>
+          <select id="fSize">
+            <option value="status" selected>WhatsApp Status (9:16 — tall)</option>
+            <option value="square">Instagram Post (1:1 — square)</option>
+            <option value="portrait">Portrait Post (4:5)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>2 · Pick a template</h3>
+        <div class="templates" id="templateGrid"></div>
+        <div id="premiumBox" style="margin-top:16px">
+          <button class="btn btn-orange" id="unlockBtn">🔓 Unlock ALL premium templates — ₦500 one-time</button>
+          <p class="note" style="margin-top:8px">Premium = all templates + no watermark, forever. Paid from your EasyPay wallet (top up on the Deposit page).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="preview-box">
+      <canvas id="flyerCanvas" width="720" height="1280"></canvas>
+      <div class="btn-row">
+        <button class="btn btn-green" id="downloadBtn">⬇ Download Flyer</button>
+        <button class="btn btn-ghost" id="saveBtn" style="width:auto">Save Design</button>
+      </div>
+      <p class="note">Free flyers carry a small “Made with EasyFlyer” mark at the bottom — share it and new sellers will find us through you.</p>
+    </div>
+  </div>
+
+  <h3 class="section-title">My Saved Designs</h3>
+  <div class="saved-grid" id="savedGrid"><div class="empty-box" style="grid-column:1/-1">Loading your saved designs…</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import{getFirestore,doc,getDoc,updateDoc,addDoc,deleteDoc,collection,getDocs,query,where,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
+  authDomain:"easypay-6bce8.firebaseapp.com",
+  projectId:"easypay-6bce8"
+};
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const PREMIUM_PRICE=500; // ₦500 one-time unlock, charged from wallet balance
+
+const TEMPLATES=[
+  {id:'classic',name:'Classic Green',premium:false,bgA:'#006b35',bgB:'#00c261',accent:'#ffffff',badge:'#ff9800',badgeText:'#ffffff',text:'#ffffff',sub:'#d9fbe8',swatch:'linear-gradient(135deg,#006b35,#00c261)'},
+  {id:'sale',name:'Big Sale Alert',premium:false,bgA:'#d50000',bgB:'#ff6d00',accent:'#ffe082',badge:'#ffffff',badgeText:'#d50000',text:'#ffffff',sub:'#ffe0b2',swatch:'linear-gradient(135deg,#d50000,#ff6d00)'},
+  {id:'royal',name:'Royal Gold',premium:true,bgA:'#2a1454',bgB:'#6a1b9a',accent:'#ffd54f',badge:'#ffd54f',badgeText:'#2a1454',text:'#ffffff',sub:'#e1bee7',swatch:'linear-gradient(135deg,#2a1454,#6a1b9a)'},
+  {id:'food',name:'Fresh Food',premium:true,bgA:'#1b5e20',bgB:'#7cb342',accent:'#fff59d',badge:'#ff9800',badgeText:'#ffffff',text:'#ffffff',sub:'#dcedc8',swatch:'linear-gradient(135deg,#1b5e20,#7cb342)'},
+  {id:'tech',name:'Tech Dark',premium:true,bgA:'#0d1b3e',bgB:'#1565c0',accent:'#40c4ff',badge:'#40c4ff',badgeText:'#0d1b4e',text:'#ffffff',sub:'#bbdefb',swatch:'linear-gradient(135deg,#0d1b3e,#1565c0)'},
+  {id:'salon',name:'Salon Glow',premium:true,bgA:'#880e4f',bgB:'#f06292',accent:'#ffe082',badge:'#ffe082',badgeText:'#880e4f',text:'#ffffff',sub:'#f8bbd0',swatch:'linear-gradient(135deg,#880e4f,#f06292)'}
+];
+
+const SIZES={
+  status:{w:720,h:1280},
+  square:{w:1080,h:1080},
+  portrait:{w:864,h:1080}
+};
+
+let currentUser=null,userData={};
+let selectedTemplate='classic';
+let myFlyers=[];
+
+const canvas=document.getElementById('flyerCanvas');
+const ctx=canvas.getContext('2d');
+
+function $(id){return document.getElementById(id)}
+function toast(msg,isError){
+  const t=$('toast');t.textContent=msg;t.className='toast show'+(isError?' error':'');
+  setTimeout(()=>t.className='toast',3200);
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function getTemplate(){return TEMPLATES.find(t=>t.id===selectedTemplate)||TEMPLATES[0]}
+function hasPremiumAccess(tpl){return !tpl.premium||!!userData.premiumFlyers}
+function formData(){
+  return {
+    business:$('fBusiness').value.trim()||'Your Business',
+    headline:$('fHeadline').value.trim()||'YOUR HEADLINE HERE',
+    details:$('fDetails').value.trim(),
+    price:$('fPrice').value.trim(),
+    whatsapp:$('fWhatsapp').value.trim(),
+    size:$('fSize').value
+  };
+}
+
+function wrapText(text,maxWidth,lineHeight){
+  const words=String(text).split(/\s+/).filter(Boolean);
+  const lines=[];let line='';
+  for(const word of words){
+    const test=line?line+' '+word:word;
+    if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}
+    else line=test;
+  }
+  if(line)lines.push(line);
+  return {lines,lineHeight};
+}
+function drawWrapped(text,cx,y,maxWidth,lineHeight,maxLines){
+  const {lines}=wrapText(text,maxWidth,lineHeight);
+  const shown=lines.slice(0,maxLines||4);
+  shown.forEach((l,i)=>ctx.fillText(l,cx,y+i*lineHeight));
+  return y+shown.length*lineHeight;
+}
+
+function drawFlyer(){
+  const tpl=getTemplate();
+  const d=formData();
+  const size=SIZES[d.size]||SIZES.status;
+  if(canvas.width!==size.w||canvas.height!==size.h){canvas.width=size.w;canvas.height=size.h;}
+  const W=size.w,H=size.h,cx=W/2;
+
+  // Background gradient
+  const grad=ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,tpl.bgA);grad.addColorStop(1,tpl.bgB);
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+
+  // Decorative circles
+  ctx.save();
+  ctx.globalAlpha=.14;ctx.fillStyle=tpl.accent;
+  [[W*.85,H*.10,W*.28],[W*.05,H*.38,W*.18],[W*.9,H*.72,W*.22],[W*.12,H*.88,W*.30]].forEach(([x,y,r])=>{
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  });
+  ctx.restore();
+  // Thin inner frame
+  ctx.strokeStyle=tpl.accent;ctx.globalAlpha=.55;ctx.lineWidth=Math.max(3,W*.006);
+  ctx.strokeRect(W*.045,H*.04,W*.91,H*.92);ctx.globalAlpha=1;
+
+  ctx.textAlign='center';ctx.textBaseline='middle';
+
+  // Business name (top, letterspaced feel)
+  let y=H*.115;
+  ctx.fillStyle=tpl.accent;
+  ctx.font=`700 ${Math.round(W*.045)}px Poppins, sans-serif`;
+  ctx.fillText(String(d.business).toUpperCase(),cx,y,W*.84);
+
+  // Divider
+  y+=H*.055;
+  ctx.fillRect(cx-W*.12,y,W*.24,Math.max(3,W*.006));
+
+  // Headline
+  const headline=String(d.headline).toUpperCase();
+  const hSize=headline.length>34?W*.062:headline.length>20?W*.078:W*.095;
+  ctx.fillStyle=tpl.text;
+  ctx.font=`800 ${hSize}px Poppins, sans-serif`;
+  y+=H*.075;
+  y=drawWrapped(headline,cx,y+hSize*.45,W*.82,hSize*1.18,4);
+
+  // Details
+  if(d.details){
+    ctx.fillStyle=tpl.sub;
+    ctx.font=`500 ${Math.round(W*.04)}px Poppins, sans-serif`;
+    y+=H*.045;
+    y=drawWrapped(d.details,cx,y+W*.025,W*.78,W*.056,3);
+  }
+
+  // Price badge (circle, lower right area)
+  if(d.price){
+    const bx=W*.72,by=Math.min(y+H*.09,H*.66),br=W*.20;
+    ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);
+    ctx.fillStyle=tpl.badge;ctx.fill();
+    ctx.lineWidth=Math.max(3,W*.008);ctx.strokeStyle=tpl.accent;ctx.stroke();
+    ctx.fillStyle=tpl.badgeText;
+    const pSize=String(d.price).length>10?W*.042:W*.052;
+    ctx.font=`800 ${pSize}px Poppins, sans-serif`;
+    drawWrapped(String(d.price).toUpperCase(),bx,by-pSize*.3,br*1.55,pSize*1.15,2);
+  }
+
+  // WhatsApp pill (bottom)
+  if(d.whatsapp){
+    const pillW=W*.72,pillH=H*.055,px=cx-pillW/2,py=H*.815;
+    ctx.beginPath();
+    ctx.roundRect(px,py,pillW,pillH,pillH/2);
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.fill();
+    ctx.fillStyle='#ffffff';
+    ctx.font=`700 ${Math.round(W*.04)}px Poppins, sans-serif`;
+    ctx.fillText('💬 WhatsApp: '+d.whatsapp,cx,py+pillH/2+1,W*.94);
+  }
+
+  // Footer / watermark
+  ctx.font=`600 ${Math.round(W*.03)}px Poppins, sans-serif`;
+  if(hasPremiumAccess(tpl)){
+    ctx.fillStyle=tpl.sub;
+    ctx.fillText(d.business,cx,H*.925,W*.8);
+  }else{
+    ctx.fillStyle='rgba(255,255,255,.85)';
+    ctx.fillText('Made with EasyFlyer by EasyPay',cx,H*.925,W*.8);
+  }
+}
+
+function renderTemplates(){
+  const grid=$('templateGrid');
+  grid.innerHTML=TEMPLATES.map(t=>`
+    <button type="button" class="tpl-btn ${t.id===selectedTemplate?'selected':''}" data-tpl="${t.id}">
+      <div class="tpl-swatch" style="background:${t.swatch}">Aa</div>
+      <div class="tpl-name">${esc(t.name)}</div>
+      <div class="tpl-tag ${t.premium?'tag-premium':'tag-free'}">${t.premium?(hasPremiumAccess(t)?'✓ Premium':'🔒 ₦500 pack'):'Free'}</div>
+    </button>`).join('');
+  grid.querySelectorAll('[data-tpl]').forEach(b=>b.addEventListener('click',()=>{
+    selectedTemplate=b.dataset.tpl;
+    renderTemplates();
+    drawFlyer();
+    const tpl=getTemplate();
+    if(tpl.premium&&!hasPremiumAccess(tpl))toast('Premium template — preview is free, tapping Download unlocks it for ₦500 (one-time, all templates).');
+  }));
+  const premium=userData.premiumFlyers;
+  $('premiumBox').style.display=premium?'none':'';
+  if(premium)$('premiumBox').innerHTML='<p class="note">✅ Premium unlocked — all templates, no watermark. Enjoy!</p>';
+}
+
+async function unlockPremium(){
+  if(userData.premiumFlyers)return true;
+  const balance=Number(userData.balance||0);
+  if(balance<PREMIUM_PRICE){
+    toast(`You need ${PREMIUM_PRICE} in your wallet to unlock premium. Top up on the Deposit page (bank transfer, confirmed by admin).`,true);
+    return false;
+  }
+  if(!confirm(`Unlock ALL premium templates forever for ₦${PREMIUM_PRICE} from your wallet balance?\n\nNo watermark on your flyers, ever.`))return false;
+  try{
+    const newBalance=balance-PREMIUM_PRICE;
+    await updateDoc(doc(db,'users',currentUser.uid),{balance:newBalance,premiumFlyers:true});
+    userData.balance=newBalance;userData.premiumFlyers=true;
+    $('balance').textContent=newBalance.toLocaleString();
+    renderTemplates();drawFlyer();
+    toast('🔓 Premium unlocked! All templates, no watermark.');
+    return true;
+  }catch(e){
+    toast('Could not unlock premium: '+e.message,true);
+    return false;
+  }
+}
+
+async function downloadFlyer(){
+  const tpl=getTemplate();
+  if(tpl.premium&&!hasPremiumAccess(tpl)){
+    const ok=await unlockPremium();
+    if(!ok)return;
+  }
+  drawFlyer();
+  const a=document.createElement('a');
+  a.download='easypay-flyer.png';
+  a.href=canvas.toDataURL('image/png');
+  a.click();
+  toast('⬇ Flyer downloaded — post it on WhatsApp Status now!');
+}
+
+async function saveDesign(){
+  const d=formData();
+  try{
+    await addDoc(collection(db,'flyers'),{
+      userId:currentUser.uid,
+      username:userData.username||'',
+      templateId:selectedTemplate,
+      size:d.size,
+      business:d.business,headline:d.headline,details:d.details,price:d.price,whatsapp:d.whatsapp,
+      createdAt:serverTimestamp()
+    });
+    toast('Design saved 💾 Load it anytime from “My Saved Designs”.');
+    await loadSaved();
+  }catch(e){
+    toast('Could not save (deploy the latest firestore.rules, then try again): '+e.message,true);
+  }
+}
+
+async function loadSaved(){
+  try{
+    const snap=await getDocs(query(collection(db,'flyers'),where('userId','==',currentUser.uid)));
+    myFlyers=[];
+    snap.forEach(d=>myFlyers.push({id:d.id,...d.data()}));
+    myFlyers.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  }catch(e){myFlyers=[];console.error(e);}
+  const grid=$('savedGrid');
+  if(!myFlyers.length){
+    grid.innerHTML='<div class="empty-box" style="grid-column:1/-1">No saved designs yet.<br>Design a flyer above and tap “Save Design” to keep it here.</div>';
+    return;
+  }
+  const tplName=id=>(TEMPLATES.find(t=>t.id===id)||{}).name||id;
+  grid.innerHTML=myFlyers.map(f=>`
+    <div class="saved-card">
+      <strong>${esc(f.headline||'Untitled flyer')}</strong>
+      <p>${esc(f.business||'')} · ${esc(tplName(f.templateId))} · ${esc(f.size||'status')}<br>${esc(f.details||'')}</p>
+      <div class="btn-row">
+        <button class="btn btn-green" data-load="${f.id}">Load</button>
+        <button class="btn btn-ghost" data-del="${f.id}" style="width:auto">Delete</button>
+      </div>
+    </div>`).join('');
+  grid.querySelectorAll('[data-load]').forEach(b=>b.addEventListener('click',()=>{
+    const f=myFlyers.find(x=>x.id===b.dataset.load);if(!f)return;
+    $('fBusiness').value=f.business||'';$('fHeadline').value=f.headline||'';
+    $('fDetails').value=f.details||'';$('fPrice').value=f.price||'';
+    $('fWhatsapp').value=f.whatsapp||'';$('fSize').value=f.size||'status';
+    selectedTemplate=f.templateId||'classic';
+    renderTemplates();drawFlyer();
+    window.scrollTo({top:0,behavior:'smooth'});
+    toast('Design loaded 🎨');
+  }));
+  grid.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{
+    if(!confirm('Delete this saved design?'))return;
+    try{
+      await deleteDoc(doc(db,'flyers',b.dataset.del));
+      await loadSaved();
+      toast('Design deleted.');
+    }catch(e){toast('Could not delete: '+e.message,true)}
+  }));
+}
+
+onAuthStateChanged(auth,async user=>{
+  if(!user){window.location.href='login.html';return}
+  currentUser=user;
+  const snap=await getDoc(doc(db,'users',user.uid));
+  userData=snap.exists()?snap.data():{};
+  $('balance').textContent=(userData.balance||0).toLocaleString();
+
+  renderTemplates();
+  drawFlyer();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>drawFlyer());
+  await loadSaved();
+
+  ['fBusiness','fHeadline','fDetails','fPrice','fWhatsapp','fSize'].forEach(id=>{
+    $(id).addEventListener('input',drawFlyer);
+    $(id).addEventListener('change',drawFlyer);
+  });
+  $('downloadBtn').addEventListener('click',downloadFlyer);
+  $('saveBtn').addEventListener('click',saveDesign);
+  $('unlockBtn').addEventListener('click',unlockPremium);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const read = (f) => readFileSync(path.join(root, f), 'utf8');
+
+test('flyer maker has free + premium templates and canvas download', () => {
+  const html = read('flyer.html');
+  assert.match(html, /<canvas id="flyerCanvas"/);
+  assert.match(html, /Classic Green/);
+  assert.match(html, /Big Sale Alert/);
+  assert.match(html, /Royal Gold/);
+  assert.match(html, /premium:true/);
+  assert.match(html, /PREMIUM_PRICE=500/);
+  assert.match(html, /toDataURL\('image\/png'\)/);
+  assert.match(html, /Made with EasyFlyer by EasyPay/);
+  assert.match(html, /WhatsApp Status \(9:16/);
+});
+
+test('premium unlock is charged from wallet and saved designs are owner-scoped', () => {
+  const html = read('flyer.html');
+  assert.match(html, /premiumFlyers:true/);
+  assert.match(html, /balance:newBalance/);
+  assert.match(html, /where\('userId','==',currentUser\.uid\)/);
+
+  const rules = read('firestore.rules');
+  assert.match(rules, /match \/flyers\/\{flyerId\}/);
+});
+
+test('homepage sells the flyer maker, not the old savings pitch', () => {
+  const html = read('index.html');
+  assert.match(html, /EasyFlyer by EasyPay/);
+  assert.match(html, /WhatsApp status/i);
+  assert.doesNotMatch(html, /Earn ₦\d+\/day/);
+  assert.doesNotMatch(html, /anointedchidi7/i);
+});
+
+test('dashboard links to the flyer maker', () => {
+  const html = read('dashboard.html');
+  assert.match(html, /flyer\.html/);
+});
