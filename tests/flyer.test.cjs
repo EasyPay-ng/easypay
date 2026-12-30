@@ -86,3 +86,22 @@ test('all related additions: QR, brand kit, gallery, single pass, occasion templ
   assert.match(rules, /match \/gallery\/\{galleryId\}/);
   assert.match(rules, /allow read: if true;/);
 });
+
+test('next batch: category presets, font styles, duplicate, download counter, gallery delete', () => {
+  const html = read('flyer.html');
+  assert.match(html, /id="fCategory"/);
+  assert.match(html, /applyCategoryPreset/);
+  assert.match(html, /TASTY MEALS — ORDER NOW!/);
+  assert.match(html, /id="fFont"/);
+  assert.match(html, /Playfair Display/);
+  assert.match(html, /FONT_MAP/);
+  assert.match(html, /data-dup=/);
+  assert.match(html, /incrementDownloads/);
+  assert.match(html, /downloads:increment/);
+  assert.match(html, /currentFlyerId/);
+
+  const gallery = read('gallery.html');
+  assert.match(gallery, /data-gdel/);
+  assert.match(gallery, /Delete my post/);
+  assert.match(gallery, /deleteDoc/);
+});

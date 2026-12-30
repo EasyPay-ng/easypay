@@ -30,6 +30,7 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
 .g-meta strong{font-size:14px;display:block;line-height:1.4}
 .g-meta .biz{color:var(--g1);font-weight:700;font-size:13px}
 .g-meta p{color:var(--muted);font-size:11px;margin-top:4px;line-height:1.5}
+.g-del{margin-top:10px;background:#ffebee;color:#c62828;border:none;padding:7px 14px;border-radius:8px;font-weight:700;font-family:'Poppins';font-size:11px;cursor:pointer}
 .empty-box{background:#fff;border:2px dashed #c8e6c9;border-radius:16px;padding:36px 20px;text-align:center;color:var(--muted);font-size:14px;line-height:1.7}
 .empty-box .btn{display:inline-block;margin-top:14px;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;border:none;padding:12px 26px;border-radius:12px;font-weight:700;font-family:'Poppins';font-size:14px;cursor:pointer}
 </style>
@@ -59,7 +60,8 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import{getFirestore,collection,getDocs,query,orderBy,limit}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import{getFirestore,collection,getDocs,query,orderBy,limit,doc,deleteDoc}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig={
   apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
@@ -68,6 +70,8 @@ const firebaseConfig={
 };
 const app=initializeApp(firebaseConfig);
 const db=getFirestore(app);
+const auth=getAuth(app);
+let currentUser=null;
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 
@@ -76,7 +80,7 @@ async function loadGallery(){
   try{
     const snap=await getDocs(query(collection(db,'gallery'),orderBy('createdAt','desc'),limit(30)));
     const items=[];
-    snap.forEach(d=>items.push(d.data()));
+    snap.forEach(d=>items.push({id:d.id,...d.data()}));
     if(!items.length){
       grid.innerHTML='<div class="empty-box" style="grid-column:1/-1">No flyers published yet — be the first! 🎨<br><button class="btn" onclick="location.href=\'register.html\'">Make a Free Flyer</button></div>';
       return;
@@ -88,8 +92,17 @@ async function loadGallery(){
           <span class="biz">${esc(f.business||'Business')}</span>
           <strong>${esc(f.headline||'')}</strong>
           <p>Made with EasyFlyer · by ${esc(f.username||'a seller')}</p>
+          ${currentUser&&f.userId===currentUser.uid?'<button class="g-del" data-gdel="'+f.id+'">Delete my post</button>':''}
         </div>
       </div>`).join('');
+    grid.querySelectorAll('[data-gdel]').forEach(b=>b.addEventListener('click',async()=>{
+      if(!confirm('Remove your flyer from the public gallery?'))return;
+      try{
+        await deleteDoc(doc(db,'gallery',b.dataset.gdel));
+        await loadGallery();
+onAuthStateChanged(auth,user=>{currentUser=user;loadGallery();});
+      }catch(err){console.error(err)}
+    }));
   }catch(e){
     console.error(e);
     grid.innerHTML='<div class="empty-box" style="grid-column:1/-1">Could not load the gallery right now. If you are the owner, deploy the latest firestore.rules.</div>';

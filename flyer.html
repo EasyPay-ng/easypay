@@ -6,7 +6,7 @@
 <title>Flyer Maker — EasyFlyer by EasyPay</title>
 <meta name="description" content="Create beautiful WhatsApp status and Instagram flyers in 1 minute. Free templates, or unlock all premium templates for ₦500 one-time.">
 <link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--g1:#009f4d;--g2:#00c261;--g3:#00e676;--bg:#f0f7f4;--card:#fff;--text:#1a2e1a;--muted:#6b7c6b;--shadow:0 4px 20px rgba(0,80,40,.08)}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -89,6 +89,16 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
     <div>
       <div class="panel">
         <h3>1 · Your details</h3>
+        <div class="field"><label>Start from a business type (fills everything for you)</label>
+          <select id="fCategory">
+            <option value="">Pick a starting point…</option>
+            <option value="food">🍲 Food seller / restaurant</option>
+            <option value="fashion">👗 Fashion seller</option>
+            <option value="tech">📱 Data / phone seller</option>
+            <option value="salon">💇 Salon / beauty</option>
+            <option value="event">🎉 Birthday / celebration</option>
+          </select>
+        </div>
         <div class="field"><label>Business name</label><input type="text" id="fBusiness" value="Ada Fashion House" maxlength="40"></div>
         <div class="field"><label>Headline (big text)</label><input type="text" id="fHeadline" value="GRAND SALE — UP TO 50% OFF!" maxlength="60">
         <button type="button" class="btn btn-ghost" id="ideaBtn" style="width:auto;padding:8px 14px;font-size:12px;margin-top:6px">💡 Give me headline ideas</button></div>
@@ -127,6 +137,13 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
         <div class="field" style="display:flex;align-items:center;gap:8px;margin-top:14px">
           <input type="checkbox" id="fShowQR" checked style="width:auto">
           <label for="fShowQR" style="margin:0">Add WhatsApp QR code (customers scan to chat with you)</label>
+        </div>
+        <div class="field"><label>Text style</label>
+          <select id="fFont">
+            <option value="modern" selected>Modern (clean sans)</option>
+            <option value="serif">Elegant Serif (weddings, luxury)</option>
+            <option value="condensed">Bold Poster (sales &amp; awoof)</option>
+          </select>
         </div>
         <div class="field"><label>Flyer size</label>
           <select id="fSize">
@@ -173,7 +190,7 @@ header{background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));color:#fff
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,updateDoc,addDoc,deleteDoc,collection,getDocs,query,where,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import{getFirestore,doc,getDoc,updateDoc,addDoc,deleteDoc,collection,getDocs,query,where,serverTimestamp,increment}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig={
   apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
@@ -218,6 +235,12 @@ const HEADLINE_IDEAS=[
   'YOUR SATISFACTION IS OUR PRIORITY!'
 ];
 
+const FONT_MAP={
+  modern:"Poppins, sans-serif",
+  serif:"'Playfair Display', serif",
+  condensed:"Oswald, sans-serif"
+};
+
 const SIZES={
   status:{w:720,h:1280},
   square:{w:1080,h:1080},
@@ -230,6 +253,7 @@ let myFlyers=[];
 let uploadedPhoto=null;
 const photoImgEl=new Image();
 let tempCleanDownload=false; // true only while rendering a single-pass download
+let currentFlyerId=null; // saved design currently loaded (for download counter)
 const qrCache={};
 
 function waLink(number){
@@ -271,6 +295,7 @@ function formData(){
     location:$('fLocation').value.trim(),
     type:$('fType').value,
     showQR:$('fShowQR')?$('fShowQR').checked:true,
+    font:$('fFont')?$('fFont').value:'modern',
     size:$('fSize').value
   };
 }
@@ -299,6 +324,7 @@ function drawFlyer(){
   const size=SIZES[d.size]||SIZES.status;
   if(canvas.width!==size.w||canvas.height!==size.h){canvas.width=size.w;canvas.height=size.h;}
   const W=size.w,H=size.h,cx=W/2;
+  const fontStack=FONT_MAP[d.font]||FONT_MAP.modern;
 
   // Brand-kit template uses the seller's saved colours
   const kit=(userData&&userData.brandKit)||{};
@@ -327,7 +353,7 @@ function drawFlyer(){
   // Business name (top, letterspaced feel)
   let y=H*.115;
   ctx.fillStyle=tpl.accent;
-  ctx.font=`700 ${Math.round(W*.045)}px Poppins, sans-serif`;
+  ctx.font=`700 ${Math.round(W*.045)}px ${fontStack}`;
   ctx.fillText(String(d.business).toUpperCase(),cx,y,W*.84);
 
   // Divider
@@ -338,14 +364,14 @@ function drawFlyer(){
   const headline=String(d.headline).toUpperCase();
   const hSize=headline.length>34?W*.062:headline.length>20?W*.078:W*.095;
   ctx.fillStyle=tpl.text;
-  ctx.font=`800 ${hSize}px Poppins, sans-serif`;
+  ctx.font=`800 ${hSize}px ${fontStack}`;
   y+=H*.075;
   y=drawWrapped(headline,cx,y+hSize*.45,W*.82,hSize*1.18,4);
 
   // Details (promo mode only — price-list mode draws the list below instead)
   if(d.details&&d.type!=='pricelist'){
     ctx.fillStyle=tpl.sub;
-    ctx.font=`500 ${Math.round(W*.04)}px Poppins, sans-serif`;
+    ctx.font=`500 ${Math.round(W*.04)}px ${fontStack}`;
     y+=H*.045;
     y=drawWrapped(d.details,cx,y+W*.025,W*.78,W*.056,3);
   }
@@ -375,7 +401,7 @@ function drawFlyer(){
     ctx.beginPath();ctx.roundRect(panelX,panelY,panelW,panelH,18);
     ctx.fillStyle='rgba(255,255,255,.16)';ctx.fill();
     ctx.strokeStyle=tpl.accent;ctx.globalAlpha=.5;ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
-    ctx.font=`600 ${Math.round(W*.038)}px Poppins, sans-serif`;
+    ctx.font=`600 ${Math.round(W*.038)}px ${fontStack}`;
     if(!lines.length){
       ctx.fillStyle=tpl.sub;
       ctx.fillText('Add items in the Details box, one per line',cx,panelY+panelH/2,W*.9);
@@ -408,7 +434,7 @@ function drawFlyer(){
     ctx.lineWidth=Math.max(3,W*.008);ctx.strokeStyle=tpl.accent;ctx.stroke();
     ctx.fillStyle=tpl.badgeText;
     const pSize=String(d.price).length>10?W*.042:W*.052;
-    ctx.font=`800 ${pSize}px Poppins, sans-serif`;
+    ctx.font=`800 ${pSize}px ${fontStack}`;
     drawWrapped(String(d.price).toUpperCase(),bx,by-pSize*.3,br*1.55,pSize*1.15,2);
   }
 
@@ -423,7 +449,7 @@ function drawFlyer(){
       ctx.fillStyle='#ffffff';ctx.fill();
       ctx.drawImage(qrCanvas,qx,qy,qs,qs);
       ctx.fillStyle='#263238';
-      ctx.font=`700 ${Math.round(W*.026)}px Poppins, sans-serif`;
+      ctx.font=`700 ${Math.round(W*.026)}px ${fontStack}`;
       ctx.fillText('Scan to chat',qx+qs/2,qy+qs+W*.028,qs*1.4);
       ctx.restore();
     }
@@ -432,7 +458,7 @@ function drawFlyer(){
   // Location / offer-valid line
   if(d.location){
     ctx.fillStyle=tpl.sub;
-    ctx.font=`600 ${Math.round(W*.034)}px Poppins, sans-serif`;
+    ctx.font=`600 ${Math.round(W*.034)}px ${fontStack}`;
     ctx.fillText('📍 '+d.location,cx,H*.775,W*.84);
   }
 
@@ -443,12 +469,12 @@ function drawFlyer(){
     ctx.roundRect(px,py,pillW,pillH,pillH/2);
     ctx.fillStyle='rgba(0,0,0,.28)';ctx.fill();
     ctx.fillStyle='#ffffff';
-    ctx.font=`700 ${Math.round(W*.04)}px Poppins, sans-serif`;
+    ctx.font=`700 ${Math.round(W*.04)}px ${fontStack}`;
     ctx.fillText('💬 WhatsApp: '+d.whatsapp,cx,py+pillH/2+1,W*.94);
   }
 
   // Footer / watermark
-  ctx.font=`600 ${Math.round(W*.03)}px Poppins, sans-serif`;
+  ctx.font=`600 ${Math.round(W*.03)}px ${fontStack}`;
   if(hasPremiumAccess(tpl)||tempCleanDownload){
     ctx.fillStyle=tpl.sub;
     ctx.fillText(d.business,cx,H*.925,W*.8);
@@ -574,12 +600,18 @@ function triggerDownload(filename){
   a.click();
 }
 
+async function incrementDownloads(count){
+  if(!currentFlyerId)return;
+  try{await updateDoc(doc(db,'flyers',currentFlyerId),{downloads:increment(count||1)});}catch(e){}
+}
+
 async function downloadFlyer(){
   const tpl=getTemplate();
   const proceed=await ensureDownloadAccess(tpl);
   if(!proceed){drawFlyer();return;}
   drawFlyer();
   triggerDownload('easypay-flyer.png');
+  incrementDownloads(1);
   toast('⬇ Flyer downloaded — post it on WhatsApp Status now!');
   setTimeout(()=>{tempCleanDownload=false;drawFlyer();},900);
 }
@@ -598,6 +630,7 @@ async function downloadAllSizes(){
     triggerDownload('easypay-flyer-'+sz+'.png');
     await new Promise(r=>setTimeout(r,650));
   }
+  incrementDownloads(3);
   sizeSel.value=originalSize;
   tempCleanDownload=false;
   drawFlyer();
@@ -632,14 +665,15 @@ async function publishToGallery(){
 async function saveDesign(){
   const d=formData();
   try{
-    await addDoc(collection(db,'flyers'),{
+    const ref=await addDoc(collection(db,'flyers'),{
       userId:currentUser.uid,
       username:userData.username||'',
       templateId:selectedTemplate,
       size:d.size,
-      business:d.business,headline:d.headline,details:d.details,price:d.price,whatsapp:d.whatsapp,location:d.location,type:d.type,
+      business:d.business,headline:d.headline,details:d.details,price:d.price,whatsapp:d.whatsapp,location:d.location,type:d.type,font:d.font,downloads:0,
       createdAt:serverTimestamp()
     });
+    currentFlyerId=ref.id;
     toast('Design saved 💾 Load it anytime from “My Saved Designs”.');
     await loadSaved();
   }catch(e){
@@ -663,9 +697,10 @@ async function loadSaved(){
   grid.innerHTML=myFlyers.map(f=>`
     <div class="saved-card">
       <strong>${esc(f.headline||'Untitled flyer')}</strong>
-      <p>${esc(f.business||'')} · ${esc(tplName(f.templateId))} · ${esc(f.size||'status')}<br>${esc(f.details||'')}</p>
+      <p>${esc(f.business||'')} · ${esc(tplName(f.templateId))} · ${esc(f.size||'status')}${Number(f.downloads||0)?' · ⬇ '+Number(f.downloads)+' downloads':''}<br>${esc(f.details||'')}</p>
       <div class="btn-row">
         <button class="btn btn-green" data-load="${f.id}">Load</button>
+        <button class="btn btn-ghost" data-dup="${f.id}" style="width:auto">Duplicate</button>
         <button class="btn btn-ghost" data-del="${f.id}" style="width:auto">Delete</button>
       </div>
     </div>`).join('');
@@ -677,9 +712,22 @@ async function loadSaved(){
     if($('fLocation'))$('fLocation').value=f.location||'';
     if($('fType')&&f.type)$('fType').value=f.type;
     selectedTemplate=f.templateId||'classic';
+    currentFlyerId=f.id;
+    if($('fFont'))$('fFont').value=f.font||'modern';
     renderTemplates();drawFlyer();
     window.scrollTo({top:0,behavior:'smooth'});
     toast('Design loaded 🎨');
+  }));
+  grid.querySelectorAll('[data-dup]').forEach(b=>b.addEventListener('click',async()=>{
+    const f=myFlyers.find(x=>x.id===b.dataset.dup);if(!f)return;
+    try{
+      const copy=Object.assign({},f);delete copy.id;delete copy.createdAt;
+      copy.headline=(f.headline||'Untitled flyer')+' (copy)';
+      copy.downloads=0;copy.createdAt=serverTimestamp();
+      await addDoc(collection(db,'flyers'),copy);
+      toast('Design duplicated 📋');
+      await loadSaved();
+    }catch(e){toast('Could not duplicate: '+e.message,true)}
   }));
   grid.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{
     if(!confirm('Delete this saved design?'))return;
@@ -691,6 +739,29 @@ async function loadSaved(){
   }));
 }
 
+
+
+/* ── Category presets: one tap fills template + example text ── */
+function applyCategoryPreset(key){
+  const NL=String.fromCharCode(10);
+  const presets={
+    food:{template:'food',type:'pricelist',font:'modern',headline:'TASTY MEALS — ORDER NOW!',price:'FROM ₦2,000',details:['Jollof Rice - ₦2,500','Fried Rice - ₦2,500','Pepper Soup - ₦3,000','Grilled Chicken - ₦4,000','Small Chops Pack - ₦1,500'].join(NL)},
+    fashion:{template:'classic',type:'promo',font:'modern',headline:'NEW ARRIVALS — LOOK GOOD FOR LESS!',price:'FROM ₦5,000',details:'Ankara, lace & ready-to-wear. New stock just arrived!'},
+    tech:{template:'tech',type:'promo',font:'condensed',headline:'DATA & PHONES — BEST PRICES!',price:'DATA FROM ₦350',details:'Cheap data plans, phones & accessories. Fast delivery, trusted seller.'},
+    salon:{template:'salon',type:'promo',font:'serif',headline:'HAIR & MAKEUP — BOOK NOW!',price:'FROM ₦3,000',details:'Braids, frontal installs, gele & full makeup. Home service available.'},
+    event:{template:'birthday',type:'promo',font:'modern',headline:'IT IS MY BIRTHDAY!',price:'LET US CELEBRATE',details:'Join me to celebrate this special day. Gifts and prayers welcome!'}
+  };
+  const preset=presets[key];
+  if(!preset)return;
+  selectedTemplate=preset.template;
+  $('fHeadline').value=preset.headline;
+  $('fDetails').value=preset.details;
+  $('fPrice').value=preset.price;
+  $('fType').value=preset.type;
+  if($('fFont'))$('fFont').value=preset.font||'modern';
+  renderTemplates();drawFlyer();
+  toast('Preset applied 🎨 — change the prices/text to your own.');
+}
 
 /* ── Brand Kit: save business details/colours/logo once, reuse on every flyer ── */
 function loadBrandKitIntoForm(kit){
@@ -782,11 +853,15 @@ onAuthStateChanged(auth,async user=>{
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>drawFlyer());
   await loadSaved();
 
-  ['fBusiness','fHeadline','fDetails','fPrice','fWhatsapp','fSize','fLocation','fType'].forEach(id=>{
+  ['fBusiness','fHeadline','fDetails','fPrice','fWhatsapp','fSize','fLocation','fType','fFont'].forEach(id=>{
     $(id).addEventListener('input',drawFlyer);
     $(id).addEventListener('change',drawFlyer);
   });
   $('downloadBtn').addEventListener('click',downloadFlyer);
+  $('fCategory').addEventListener('change',e=>{
+    if(e.target.value)applyCategoryPreset(e.target.value);
+    e.target.value='';
+  });
   $('ideaBtn').addEventListener('click',()=>{
     let pick=HEADLINE_IDEAS[Math.floor(Math.random()*HEADLINE_IDEAS.length)];
     if(pick===$('fHeadline').value)pick=HEADLINE_IDEAS[(HEADLINE_IDEAS.indexOf(pick)+1)%HEADLINE_IDEAS.length];
@@ -815,6 +890,7 @@ onAuthStateChanged(auth,async user=>{
     canvas.toBlob(async blob=>{
       if(!blob)return toast('Could not prepare share — try Download instead.',true);
       const file=new File([blob],'easypay-flyer.png',{type:'image/png'});
+      incrementDownloads(1);
       if(navigator.canShare&&navigator.canShare({files:[file]})){
         try{await navigator.share({files:[file],title:'My flyer',text:'Made with EasyFlyer by EasyPay'});}
         catch(e){/* user cancelled */}

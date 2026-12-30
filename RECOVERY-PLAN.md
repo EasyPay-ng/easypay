@@ -373,3 +373,29 @@ Owner said "add all" for the related-features list. Built in `flyer.html` (+ `ga
 
 Tests: `tests/flyer.test.cjs` extended; suite 35 passing, all module scripts parse.
 Owner reminder (unchanged): deploy `firestore.rules` again for gallery + saved designs.
+
+---
+
+## 12. UPDATE 2026-12-30 — EasyFlyer: presets, fonts, duplicate, download counter, gallery delete
+
+- **Category presets** (`fCategory`): Food seller (price-list + Fresh Food template),
+  Fashion, Data/phones, Salon/beauty, Birthday/event — one tap fills template, font,
+  headline, details/offer and price badge (business name/WhatsApp untouched).
+- **Font styles** (`fFont`): Modern Poppins, Elegant Playfair Display serif,
+  Bold Oswald poster — applied to all canvas text via `FONT_MAP`, persisted per design,
+  redrawn once webfonts load.
+- **Duplicate design** button on saved cards (copies fields, resets download count).
+- **Download counter** per saved design (`downloads` via Firestore `increment`):
+  +1 on download/share, +3 on bulk export; shown on the saved card. Counter only
+  tracks designs that were saved/loaded (`currentFlyerId`), never the wallet.
+- **Gallery self-delete:** signed-in owners see "Delete my post" on their own
+  gallery cards (`gallery.html`, rules already owner-delete).
+- Tests: 36 passing, all module scripts parse.
+
+### Bigger things still not built (need owner accounts / backend phase)
+- Animated **video flyer** (canvas recording → MP4/WebM status video).
+- **Photo collage** (up to 4 product photos on one flyer).
+- **Paystack/Flutterwave checkout** for premium/single passes + **Cloud Functions**
+  to lock wallet balances server-side — both need the owner's payment/Firebase
+  server accounts and a function deploy; the manual bank-transfer approval flow
+  remains the working fallback until then (see section 7 checklist #8).
