@@ -34,7 +34,7 @@ tbody tr:hover{background:#f8fff9}
 <body>
 <a href="admin.html" class="back">← Admin Dashboard</a>
 <div class="container">
-  <h2>🛒 Market Sales — approve to pay seller 80% (–affiliates) + referrers 10% each</h2>
+  <h2>🛒 Market Sales — approve to pay seller 80% + referrers 10% each (from your cut)</h2>
   <div class="summary" id="summaryText">Loading...</div>
   <div class="controls">
     <input type="text" id="searchInput" placeholder="Search product or buyer...">
@@ -52,7 +52,7 @@ tbody tr:hover{background:#f8fff9}
       <tbody id="adminTable"><tr><td colspan="10" class="no-data">Loading...</td></tr></tbody>
     </table>
   </div>
-  <p style="font-size:12px;color:#6b7c6b;margin-top:12px">Split per sale: seller keeps 80% minus half of any affiliate cuts, each referrer earns 10%, EasyPay keeps the rest (at least 10%). Approving credits everyone at once and unlocks the buyer&rsquo;s delivery. Rejecting refunds the buyer in full.</p>
+  <p style="font-size:12px;color:#6b7c6b;margin-top:12px">Split per sale: the seller always keeps 80%. Each referrer earns 10%, paid from EasyPay's 20% share — so your cut is 20% with no referrers, 10% with one side referred, and ₦0 when both did. Approving credits everyone at once and unlocks the buyer&rsquo;s delivery. Rejecting refunds the buyer in full.</p>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -81,8 +81,8 @@ onAuthStateChanged(auth,async user=>{
 });
 
 // Recompute the authoritative split at approval time (in case a referrer could
-// only be resolved now, by username). Affiliate 10% cuts are funded half from
-// the seller's 80% and half from EasyPay's 20%.
+// only be resolved now, by username). Affiliate 10% cuts are funded entirely
+// from EasyPay's (owner's) 20% share; the seller always keeps the full 80%.
 function computeSplit(s, usersByName){
   const price=Number(s.price||0);
   const resolveUid=(uid,code)=> (uid && usersByName[code]!==undefined ? uid : (usersByName[code]||uid||''));
@@ -90,7 +90,7 @@ function computeSplit(s, usersByName){
   const bRefUid=resolveUid(s.buyerReferrerUid||'', s.buyerReferrerCode||'');
   const refS=(sRefUid && sRefUid!==s.sellerUid && sRefUid!==s.buyerUid)?Math.floor(price*0.1):0;
   const refB=(bRefUid && bRefUid!==s.buyerUid && bRefUid!==s.sellerUid)?Math.floor(price*0.1):0;
-  const sellerCut=Math.floor(price*0.8)-Math.floor((refS+refB)/2);
+  const sellerCut=Math.floor(price*0.8);
   const commission=price-sellerCut-refS-refB;
   return {price,sRefUid,bRefUid,refS,refB,sellerCut,commission};
 }

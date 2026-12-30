@@ -371,10 +371,9 @@ service cloud.firestore {
         request.resource.data.price is int &&
         request.resource.data.sellerCut is int && request.resource.data.commission is int &&
         request.resource.data.sellerCut + request.resource.data.commission + request.resource.data.refSellerAmt + request.resource.data.refBuyerAmt == request.resource.data.price &&
-        request.resource.data.commission * 100 >= request.resource.data.price * 10 &&
+        request.resource.data.commission >= 0 &&
         request.resource.data.commission * 100 <= request.resource.data.price * 25 &&
-        request.resource.data.sellerCut * 100 >= request.resource.data.price * 60 &&
-        request.resource.data.sellerCut * 100 <= request.resource.data.price * 80 &&
+        request.resource.data.sellerCut * 5 == request.resource.data.price * 4 &&
         request.resource.data.status == 'pending' &&
         request.resource.data.createdAt == request.time;
       // Only admin approves (credits seller 80%) or rejects (refunds buyer)

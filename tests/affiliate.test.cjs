@@ -13,6 +13,7 @@ test('checkout computes the 10% + 10% affiliate split and snapshots both referre
   assert.match(html, /buyerReferrerCode/);
   assert.match(html, /refSellerAmt:split\.refS/);
   assert.match(html, /refBuyerAmt:split\.refB/);
+  assert.match(html, /const sellerNet = Math\.floor\(price \* 0\.8\);/);
 });
 
 test('dashboard promises affiliates 10% of referrals sales and purchases, and tracks earnings', () => {
@@ -36,6 +37,6 @@ test('admin approval pays both referrers and keeps an owner cut', () => {
 test('rules enforce the four-way split invariant on purchases', () => {
   const rules = read('firestore.rules');
   assert.match(rules, /sellerCut \+ request\.resource\.data\.commission \+ request\.resource\.data\.refSellerAmt \+ request\.resource\.data\.refBuyerAmt == request\.resource\.data\.price/);
-  assert.match(rules, /commission \* 100 >= request\.resource\.data\.price \* 10/);
+  assert.match(rules, /sellerCut \* 5 == request\.resource\.data\.price \* 4/);
   assert.match(rules, /sellerReferrerUid', ''\) == request\.auth\.uid/);
 });

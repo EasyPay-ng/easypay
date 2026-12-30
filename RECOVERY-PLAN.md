@@ -495,3 +495,8 @@ no money movement, no login required to play):
 - Admin approval recomputes the authoritative split (resolving codes to uids via the users collection, so a referrer without a publicProfiles mirror still gets paid), then credits seller + both referrers in one batch and stores the final amounts. Admin Sales table shows both affiliate lines and the owner's final cut.
 - Dashboard Market section shows affiliate earnings (from referrals' sales + from their purchases) for paid sales.
 - Rules: products validate/immutably stamp sellerReferrerCode; purchases validate codes against the product and the buyer's own doc, amounts are 0 or floor(price/10), and sellerCut+commission+refSellerAmt+refBuyerAmt == price with commission 10-25% and sellerCut 60-80% of price. Referrers may read sales they earn from. Deploy rules as usual.
+
+## 19. Affiliate cuts funded from the owner's share (supersedes §18 funding)
+- Per owner's instruction, both 10% affiliate cuts now come entirely from EasyPay's (owner's) 20% share. The seller always keeps the full 80% (rules now require sellerCut*5 == price*4; prices are multiples of 5 so this is exact).
+- Owner's per-sale remainder: 20% with no referrers, 10% with one side referred, ₦0 when both the seller's and buyer's referrers are paid on the same sale.
+- Updated in market.html splitAmounts + hero/card copy, admin-sales.html computeSplit + copy, dashboard Market copy ("affiliate cuts never touch your share"), and firestore.rules bounds (commission >= 0, <= 25% tolerance; four-way sum unchanged).

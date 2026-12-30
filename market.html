@@ -57,9 +57,9 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:.85rem}
     <h1>🛒 Buy digital products from EasyPay users</h1>
     <p>Template packs, study notes, CV docs, social media packs — every product is listed by a real user and delivered online.</p>
     <div class="split">
-      <div>💰 Seller keeps up to <b>80%</b></div>
-      <div>🤝 Referrers earn <b>10% + 10%</b></div>
-      <div>🏦 EasyPay keeps at least <b>10%</b></div>
+      <div>💰 Seller keeps <b>80%</b> — always</div>
+      <div>🤝 Referrers earn <b>10% + 10%</b> — from EasyPay's cut</div>
+      <div>🏦 EasyPay keeps up to <b>20%</b></div>
     </div>
   </div>
 
@@ -88,7 +88,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:.85rem}
     <a class="btn" href="dashboard.html">Start Selling →</a>
   </section>
 </div>
-<footer>EasyPay Market — users earn 80%, EasyPay earns 20%. Everything delivered online.</footer>
+<footer>EasyPay Market — sellers keep 80%, referrers earn 10% each from EasyPay's cut. Everything delivered online.</footer>
 <div id="toast"></div>
 
 <script type="module">
@@ -100,14 +100,14 @@ const firebaseConfig={apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",authDomai
 const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);
 
 const CATS=['Flyer Templates','Study Notes','CV & Business Docs','Social Media Packs','Templates & Tools','Wallpapers & Art','Other'];
-const sellerCutOf = price => Math.floor(price * 0.8); // seller keeps up to 80%
-// Affiliate split: each referrer earns 10% of the price, funded half from the
-// seller's 80% and half from EasyPay's 20% — so the seller keeps 70-80% and
-// EasyPay always keeps at least 10% on every sale.
+const sellerCutOf = price => Math.floor(price * 0.8); // seller always keeps 80%
+// Affiliate split: each referrer earns 10% of the price, paid entirely from
+// EasyPay's (the owner's) 20% share — the seller's 80% is never touched.
+// Owner's cut = the remainder: 20% (no referrers), 10% (one), 0% (both).
 function splitAmounts(price, sellerUid, buyerUid, refSUid, refBUid){
   const refS = (refSUid && refSUid !== sellerUid && refSUid !== buyerUid) ? Math.floor(price * 0.1) : 0;
   const refB = (refBUid && refBUid !== buyerUid && refBUid !== sellerUid) ? Math.floor(price * 0.1) : 0;
-  const sellerNet = Math.floor(price * 0.8) - Math.floor((refS + refB) / 2);
+  const sellerNet = Math.floor(price * 0.8);
   return { sellerNet, commission: price - sellerNet - refS - refB, refS, refB };
 }
 async function resolveRefUid(code){
@@ -145,7 +145,7 @@ function render(){
       <p>${esc(p.desc||'')}</p>
       <div class="meta">by ${esc(p.sellerName||'EasyPay user')} • ${Number(p.sales||0)} sold</div>
       <div class="price">${fmt(p.price)}</div>
-      <div class="earn">Seller keeps up to ${fmt(sellerCutOf(p.price))} (80%) • Referrers earn 10% each • EasyPay at least 10%</div>
+      <div class="earn">Seller keeps ${fmt(sellerCutOf(p.price))} (80%) • Referrers' 10% cuts come from EasyPay's share</div>
       ${buyButton(p)}
     </div>`).join('');
   $('statusLine').textContent=list.length?'':(products.length?'No products match — try another search.':'No products listed yet. Be the first seller! 💰');
