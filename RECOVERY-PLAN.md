@@ -471,3 +471,10 @@ no money movement, no login required to play):
 - Possible later (not built): daily mixed challenge seeded by date shared by all
   players, premium categories via the existing wallet pass system, head-to-head
   friend challenges with per-friend links.
+
+## 16. Shareable Event Countdown Pages (2026-12-30, branch arena/27ec1657-easypay)
+- New standalone `countdown.html`: a live ticking countdown (days/hours/minutes/seconds, pulse each second, "It's here!" state at zero) driven entirely by link parameters (title/date/msg/color) - no login, no database.
+- Maker on the same page: 5 occasion presets (wedding, birthday, exam, business launch, New Year), custom title/date-time/message, 5 colour themes; generates a shareable link with Copy, WhatsApp share, Open and a QR code of the link.
+- Created countdowns are kept in localStorage (`easypay_countdowns`, max 10) with copy/open/delete - a simple "my countdowns" list on the phone.
+- No params = live demo counting to next New Year. Homepage hero links to it beside Trivia. No Firestore rules needed.
+- To do (owner): none technical; demo it in WhatsApp Status with a real event link.
