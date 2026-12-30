@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Investment Plans — EasyPay</title>
+<title>Savings Goals & Ajo Teams — EasyPay Savings Club</title>
+<meta name="description" content="Set a savings goal, or create an ajo team with 7, 14 or 30-day cycles on EasyPay. Members contribute and one member packs the pot each round. No promised returns.">
 <link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -16,8 +17,6 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:40px}
-
-/* HEADER */
 header{
   background:linear-gradient(135deg,#006b35,var(--g1),var(--g2));
   color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;
@@ -37,23 +36,19 @@ header{
   background:rgba(255,255,255,.15);padding:7px 14px;border-radius:999px;
   font-weight:600;font-size:13px;backdrop-filter:blur(4px);
 }
-
-/* SECTIONS */
 .section-wrap{max-width:1200px;margin:0 auto;padding:24px 16px}
 .section-head{margin-bottom:20px}
 .section-head h2{font-size:22px;font-weight:700;display:flex;align-items:center;gap:10px}
 .section-head h2 .icon{font-size:26px}
-.section-head p{color:var(--muted);font-size:14px;margin-top:4px}
+.section-head p{color:var(--muted);font-size:14px;margin-top:4px;max-width:780px;line-height:1.6}
 .section-tag{
   display:inline-flex;align-items:center;gap:6px;
   padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;
   text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;
 }
-.tag-flexible{background:#e0f7fa;color:#00838f}
-.tag-locked{background:#fff3e0;color:#e65100}
+.tag-goal{background:#e0f7fa;color:#00838f}
+.tag-ajo{background:#fff3e0;color:#e65100}
 .divider{height:1px;background:linear-gradient(90deg,transparent,#c8e6c9,transparent);margin:32px 0}
-
-/* PLAN GRID */
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
 .card{
   background:var(--card);border-radius:var(--radius);padding:24px;
@@ -61,37 +56,23 @@ header{
   position:relative;overflow:hidden;border:1px solid rgba(0,100,50,.06);
 }
 .card:hover{transform:translateY(-6px);box-shadow:var(--shadow-hover)}
-.card::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:4px;
-  border-radius:var(--radius) var(--radius) 0 0;
-}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:var(--radius) var(--radius) 0 0}
 .card.c1::before{background:linear-gradient(90deg,#00bcd4,#26c6da)}
 .card.c2::before{background:linear-gradient(90deg,#7c4dff,#b388ff)}
 .card.c3::before{background:linear-gradient(90deg,#ff6d00,#ffab40)}
 .card.c4::before{background:linear-gradient(90deg,#e91e63,#f48fb1)}
 .card.c5::before{background:linear-gradient(90deg,#ff9800,#ffcc02)}
 .card.c6::before{background:linear-gradient(90deg,#4caf50,#81c784)}
-
-.badge{
-  position:absolute;top:16px;right:16px;padding:5px 12px;border-radius:999px;
-  font-size:11px;font-weight:700;color:#fff;letter-spacing:.3px;
-}
+.badge{position:absolute;top:16px;right:16px;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;letter-spacing:.3px}
 .b1{background:#00bcd4}.b2{background:#7c4dff}.b3{background:#ff6d00}
 .b4{background:#e91e63}.b5{background:#ff9800}.b6{background:#4caf50}
-
-.card h3{font-size:18px;font-weight:700;margin-bottom:4px}
-.price{font-size:28px;font-weight:800;color:var(--g1);margin:10px 0 4px}
+.card h3{font-size:18px;font-weight:700;margin-bottom:4px;padding-right:110px}
+.price{font-size:26px;font-weight:800;color:var(--g1);margin:10px 0 4px}
 .price-sub{font-size:12px;color:var(--muted);margin-bottom:16px;font-weight:500}
-
 .features{list-style:none;margin-bottom:20px}
-.features li{
-  font-size:13.5px;color:#3a4a3a;padding:6px 0;display:flex;align-items:center;gap:8px;
-  border-bottom:1px solid #f0f5f1;
-}
+.features li{font-size:13.5px;color:#3a4a3a;padding:6px 0;display:flex;align-items:center;gap:8px;border-bottom:1px solid #f0f5f1}
 .features li:last-child{border:none}
 .features li .check{color:var(--g1);font-weight:700;font-size:15px}
-.features li .check.flex{color:#00838f}
-
 .invest-btn{
   width:100%;padding:13px;border:none;border-radius:12px;
   background:linear-gradient(135deg,var(--g1),var(--g2));
@@ -101,11 +82,11 @@ header{
 }
 .invest-btn:hover{transform:scale(1.02);box-shadow:0 6px 20px rgba(0,159,77,.35)}
 .invest-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
-
-/* ACTIVE PLAN BANNER */
-.active-banner{
-  max-width:1200px;margin:20px auto 0;padding:0 16px;
-}
+.invest-btn.secondary{background:#fff;color:#e65100;border:2px solid #ff9800;box-shadow:none}
+.invest-btn.secondary:hover{background:#fff3e0}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.btn-row .invest-btn{flex:1}
+.active-banner{max-width:1200px;margin:20px auto 0;padding:0 16px}
 .active-banner-inner{
   background:linear-gradient(135deg,#e8f5e9,#c8e6c9);
   border:2px solid var(--g1);border-radius:14px;padding:16px 20px;
@@ -113,8 +94,42 @@ header{
 }
 .active-banner-inner .label{font-size:13px;color:var(--muted)}
 .active-banner-inner .plan-name{font-size:18px;font-weight:700;color:var(--g1)}
-
-/* CONFIRM MODAL */
+.note-box{
+  background:#fff8e1;border-left:4px solid #ffa000;border-radius:0 10px 10px 0;
+  padding:14px 18px;font-size:13px;color:#795300;line-height:1.6;margin-bottom:24px;
+}
+/* TEAM CREATE FORM */
+.team-form{max-width:640px}
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:600;font-size:13px;margin-bottom:4px;color:#444}
+.field input,.field select{
+  width:100%;padding:11px 14px;border:2px solid #e0e8e3;border-radius:10px;
+  font-size:14px;font-family:'Poppins';background:#fff;
+}
+.field input:focus,.field select:focus{border-color:#ff9800;outline:none;box-shadow:0 0 0 3px rgba(255,152,0,.12)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cycle-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cycle-opt{
+  border:2px solid #e0e8e3;border-radius:12px;padding:12px 8px;text-align:center;
+  cursor:pointer;font-family:'Poppins';background:#fff;transition:.2s;
+}
+.cycle-opt strong{display:block;font-size:16px}
+.cycle-opt span{font-size:11px;color:var(--muted)}
+.cycle-opt.selected{border-color:#ff9800;background:#fff3e0;box-shadow:0 4px 14px rgba(255,152,0,.18)}
+.team-preview{
+  background:#fff3e0;border:1px solid #ffe0b2;border-radius:12px;padding:14px 16px;
+  font-size:13px;line-height:1.7;color:#5d4037;margin:16px 0;
+}
+.member-list{list-style:none;margin:12px 0;font-size:13px}
+.member-list li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f0f5f1;color:#3a4a3a}
+.packed-tag{background:#e8f5e9;color:#006b35;border-radius:999px;padding:2px 10px;font-size:10px;font-weight:700;white-space:nowrap}
+.waiting-tag{background:#f1f3f2;color:#666;border-radius:999px;padding:2px 10px;font-size:10px;font-weight:700;white-space:nowrap}
+.status-pill{display:inline-block;padding:3px 12px;border-radius:999px;font-size:11px;font-weight:700;color:#fff}
+.st-forming{background:#ff9800}.st-active{background:#009f4d}.st-completed{background:#607d8b}
+.empty-box{
+  background:#fff;border:2px dashed #c8e6c9;border-radius:16px;padding:28px 20px;
+  text-align:center;color:var(--muted);font-size:14px;line-height:1.6;
+}
 .modal-bg{
   position:fixed;top:0;left:0;width:100vw;height:100vh;
   background:rgba(0,0,0,.5);display:none;justify-content:center;align-items:center;
@@ -122,28 +137,31 @@ header{
 }
 .modal-bg.show{display:flex}
 .modal{
-  background:#fff;border-radius:20px;padding:28px;max-width:400px;width:90%;
+  background:#fff;border-radius:20px;padding:28px;max-width:420px;width:90%;
   box-shadow:0 20px 60px rgba(0,0,0,.2);text-align:center;
-  animation:modalIn .3s ease;
+  animation:modalIn .3s ease;max-height:90vh;overflow:auto;
 }
 @keyframes modalIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
-.modal h3{font-size:20px;margin-bottom:12px;color:var(--text)}
-.modal p{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:6px}
+.modal h3{font-size:20px;margin-bottom:12px;color:var(--text);text-align:left}
+.modal p{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:6px;text-align:left}
 .modal .highlight{
   background:#e8f5e9;padding:12px;border-radius:10px;margin:16px 0;
-  font-weight:600;color:var(--g1);font-size:15px;
+  font-weight:600;color:var(--g1);font-size:15px;text-align:left;
 }
+.modal label{display:block;text-align:left;font-weight:600;font-size:13px;margin:12px 0 4px}
+.modal input,.modal select{
+  width:100%;padding:11px 14px;border:2px solid #e0e8e3;border-radius:10px;
+  font-size:14px;font-family:'Poppins';
+}
+.modal input:focus,.modal select:focus{border-color:var(--g1);outline:none}
 .modal-actions{display:flex;gap:10px;margin-top:20px}
 .modal-actions button{
   flex:1;padding:12px;border:none;border-radius:10px;font-weight:700;
   font-family:'Poppins';font-size:14px;cursor:pointer;transition:.2s;
 }
 .btn-cancel{background:#f1f3f2;color:var(--text)}
-.btn-cancel:hover{background:#e0e4e2}
 .btn-confirm{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;box-shadow:0 4px 14px rgba(0,159,77,.25)}
 .btn-confirm:hover{transform:scale(1.02)}
-
-/* TOAST */
 .toast{
   position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);
   background:#1a2e1a;color:#fff;padding:14px 24px;border-radius:12px;
@@ -152,11 +170,11 @@ header{
 }
 .toast.show{transform:translateX(-50%) translateY(0)}
 .toast.error{background:#c62828}
-
 @media(max-width:600px){
   header{flex-direction:column;align-items:flex-start}
   .price{font-size:24px}
   .plans{grid-template-columns:1fr}
+  .field-row{grid-template-columns:1fr}
 }
 </style>
 <link rel="stylesheet" href="assets/telegram.css">
@@ -167,20 +185,19 @@ header{
 <header>
   <div class="h-left">
     <button class="back-btn" onclick="location.href='dashboard.html'">← Back</button>
-    <div class="h-title">Investment Plans</div>
+    <div class="h-title">Savings Goals &amp; Ajo Teams</div>
   </div>
   <div class="h-right">
     <span class="pill">Balance: ₦<span id="balance">0</span></span>
-    <span class="pill">Plan: <span id="planStatus">None</span></span>
+    <span class="pill">Goal: <span id="planStatus">None</span></span>
   </div>
 </header>
 <a class="easypay-telegram" href="https://t.me/easypayngn" target="_blank" rel="noopener noreferrer">Join us on Telegram ↗</a>
 
-
 <div id="activeBanner" class="active-banner" style="display:none">
   <div class="active-banner-inner">
     <div>
-      <div class="label">Current Active Plan</div>
+      <div class="label">Your active savings goal</div>
       <div class="plan-name" id="activePlanName">—</div>
     </div>
     <button class="back-btn" style="background:var(--g1)" onclick="location.href='dashboard.html'">View Dashboard →</button>
@@ -189,31 +206,106 @@ header{
 
 <div class="section-wrap">
 
-  <!-- FLEXIBLE PLANS -->
+  <div class="note-box">
+    <strong>How this works:</strong> EasyPay Savings Club does <strong>not</strong> promise interest or daily returns.
+    A savings goal sets your own money aside towards a target. An <strong>ajo team</strong> is a circle you create with
+    trusted people: choose a <strong>7, 14 or 30-day cycle</strong>, everyone contributes the same amount each round,
+    and <strong>one member packs (receives) the pot every round</strong> until everyone has received once.
+    Contributions and payouts are coordinated with your team — EasyPay keeps the record. Any admin fee is always agreed upfront.
+  </div>
+
+  <!-- SAVINGS GOALS -->
   <div class="section-head">
-    <div class="section-tag tag-flexible">⚡ Flexible</div>
-    <h2><span class="icon">🔄</span> Flexible Plans</h2>
-    <p>Withdraw capital + profit anytime. Re-subscribe monthly.</p>
+    <div class="section-tag tag-goal">🎯 Personal Savings Goals</div>
+    <h2><span class="icon">🐷</span> Savings Goals</h2>
+    <p>Choose a goal, set your own contribution amount and start. Your saved money stays yours.</p>
   </div>
   <div class="plans" id="flexiblePlans"></div>
 
   <div class="divider"></div>
 
-  <!-- GROWTH PLANS -->
-  <div class="section-head">
-    <div class="section-tag tag-locked">🔒 Growth</div>
-    <h2><span class="icon">📈</span> Growth Plans</h2>
-    <p>Higher returns. Capital locked for 30 days.</p>
+  <!-- AJO TEAMS -->
+  <div class="section-head" id="teamsAnchor">
+    <div class="section-tag tag-ajo">🤝 Ajo / Esusu Teams</div>
+    <h2><span class="icon">👥</span> Ajo Teams — 7, 14 or 30-Day Cycles</h2>
+    <p>Create your own team or join one below. You set the team size, the contribution, the cycle length
+    (7, 14 or 30 days) and your position. Every cycle, one member packs the whole pot — position 1 first,
+    then 2, and so on, until everyone has packed once.</p>
   </div>
-  <div class="plans" id="growthPlans"></div>
+
+  <!-- CREATE TEAM -->
+  <div class="card team-form" style="margin-bottom:24px">
+    <h3 style="padding-right:0">➕ Create an Ajo Team</h3>
+    <div class="price-sub">Example: 10 members × ₦5,000 every 7 days → one member packs ₦50,000 every week.</div>
+
+    <div class="field">
+      <label>Team name</label>
+      <input type="text" id="teamName" placeholder="e.g. Benin Market Women Ajo" maxlength="80">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Team size (members)</label>
+        <select id="teamMembersCount">
+          <option value="2">2 people</option>
+          <option value="3">3 people</option>
+          <option value="4">4 people</option>
+          <option value="5" selected>5 people</option>
+          <option value="6">6 people</option>
+          <option value="7">7 people</option>
+          <option value="8">8 people</option>
+          <option value="9">9 people</option>
+          <option value="10">10 people</option>
+          <option value="12">12 people</option>
+          <option value="15">15 people</option>
+          <option value="20">20 people</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Contribution per round (₦)</label>
+        <input type="number" id="teamContribution" value="5000" min="100">
+      </div>
+    </div>
+    <div class="field">
+      <label>Contribution cycle — one member packs every…</label>
+      <div class="cycle-pick" id="teamCyclePick">
+        <button type="button" class="cycle-opt selected" data-days="7"><strong>7 days</strong><span>packs weekly</span></button>
+        <button type="button" class="cycle-opt" data-days="14"><strong>14 days</strong><span>packs fortnightly</span></button>
+        <button type="button" class="cycle-opt" data-days="30"><strong>30 days</strong><span>packs monthly</span></button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Your position (when you pack)</label>
+      <select id="teamPosition"></select>
+    </div>
+
+    <div class="team-preview" id="teamPreview"></div>
+    <button class="invest-btn" id="createTeamBtn" style="background:linear-gradient(135deg,#e65100,#ff9800);box-shadow:0 4px 14px rgba(255,152,0,.3)">Create Team</button>
+    <p style="font-size:12px;color:#999;margin-top:10px;line-height:1.5">Creating a team is free and takes no money. Share the invite link from “My Teams” below so others can join and pick their positions. The team owner starts the team once members are ready — from then, one member packs every cycle.</p>
+  </div>
+
+  <!-- MY TEAMS -->
+  <div class="section-head">
+    <h2 style="font-size:19px"><span class="icon">📌</span> My Teams</h2>
+  </div>
+  <div class="plans" id="myTeams"><div class="empty-box" style="grid-column:1/-1">Loading your teams…</div></div>
+
+  <div class="divider"></div>
+
+  <!-- OPEN TEAMS -->
+  <div class="section-head">
+    <h2 style="font-size:19px"><span class="icon">🔎</span> Open Teams to Join</h2>
+    <p>Teams still forming. Join one and choose your position — the position you pick is the round when you pack.</p>
+  </div>
+  <div class="plans" id="openTeams"><div class="empty-box" style="grid-column:1/-1">Loading open teams…</div></div>
 
 </div>
 
-<!-- CONFIRM MODAL -->
+<!-- CONFIRM MODAL (used for savings goal + join team) -->
 <div class="modal-bg" id="confirmModal">
   <div class="modal">
-    <h3>Confirm Investment</h3>
+    <h3 id="modalTitle">Confirm</h3>
     <div id="modalBody"></div>
+    <div id="modalInputs"></div>
     <div class="modal-actions">
       <button class="btn-cancel" onclick="closeModal()">Cancel</button>
       <button class="btn-confirm" id="confirmBtn">Confirm</button>
@@ -227,7 +319,7 @@ header{
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,updateDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,deleteField,collection,getDocs,query,where,serverTimestamp,arrayUnion,arrayRemove}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig={
   apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
@@ -239,19 +331,13 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 
+const ADMIN_EMAILS=['easypay27.ng@gmail.com']; // OWNER ONLY — former developer access removed (see RECOVERY-PLAN.md)
+const CYCLE_DAYS=[7,14,30];
+
 let currentUser,userData;
-
-const flexiblePlans=[
-  {name:"First",cls:"c1",bcls:"b1",amount:1000,daily:100,flexible:true},
-  {name:"Second",cls:"c2",bcls:"b2",amount:2000,daily:200,flexible:true},
-  {name:"Third",cls:"c3",bcls:"b3",amount:3000,daily:300,flexible:true}
-];
-
-const growthPlans=[
-  {name:"Mini",cls:"c4",bcls:"b4",amount:5000,daily:234,flexible:false},
-  {name:"Starter",cls:"c5",bcls:"b5",amount:10000,daily:434,flexible:false},
-  {name:"Basic",cls:"c6",bcls:"b6",amount:20000,daily:867,flexible:false}
-];
+let selectedCycleDays=7;
+let myTeams=[],openTeams=[];
+const membersCache={}; // teamId -> sorted member array
 
 function toast(msg,isError){
   const t=document.getElementById('toast');
@@ -259,49 +345,426 @@ function toast(msg,isError){
   t.className='toast show'+(isError?' error':'');
   setTimeout(()=>t.className='toast',3000);
 }
-
 function closeModal(){document.getElementById('confirmModal').classList.remove('show')}
+window.closeModal=closeModal;
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function freqLabel(f){return f==='daily'?'per day':f==='weekly'?'per week':'per month'}
+function cycleText(days){return `every ${days} days`}
+function money(n){return '₦'+Number(n||0).toLocaleString()}
+function isTeamAdmin(team){
+  return currentUser && (team.ownerId===currentUser.uid || (userData&&userData.role==='admin') || ADMIN_EMAILS.includes((currentUser.email||'').toLowerCase()));
+}
 
-function renderPlans(plans,containerId){
-  const c=document.getElementById(containerId);
+/* ───────────────── Savings goals ───────────────── */
+const savingsGoals=[
+  {name:"Emergency Fund",cls:"c1",bcls:"b1",badge:"Safety",target:50000,suggested:500,frequency:"daily",emoji:"🛟"},
+  {name:"Rent Savings",cls:"c2",bcls:"b2",badge:"Rent",target:500000,suggested:12500,frequency:"weekly",emoji:"🏠"},
+  {name:"School Fees",cls:"c3",bcls:"b3",badge:"School",target:150000,suggested:5000,frequency:"weekly",emoji:"🎓"},
+  {name:"Business Stock",cls:"c4",bcls:"b4",badge:"Business",target:100000,suggested:5000,frequency:"weekly",emoji:"🛍️"},
+  {name:"Family Support",cls:"c5",bcls:"b5",badge:"Family",target:30000,suggested:1000,frequency:"daily",emoji:"❤️"},
+  {name:"Big Purchase",cls:"c6",bcls:"b6",badge:"Dream",target:200000,suggested:10000,frequency:"weekly",emoji:"📱"}
+];
+
+function renderGoals(){
+  const c=document.getElementById('flexiblePlans');
   c.innerHTML="";
-  plans.forEach(p=>{
-    const dailyROI=((p.daily/p.amount)*100).toFixed(1);
-    const total30=p.daily*30;
+  savingsGoals.forEach(g=>{
+    const rounds=Math.ceil(g.target/g.suggested);
     const card=document.createElement('div');
-    card.className='card '+p.cls;
-
-    const features=p.flexible
-      ?`<li><span class="check flex">✔</span> Earn ₦${p.daily.toLocaleString()} Daily</li>
-         <li><span class="check flex">✔</span> ${dailyROI}% Daily ROI</li>
-         <li><span class="check flex">✔</span> Withdraw Capital + Profit Anytime</li>
-         <li><span class="check flex">✔</span> 30-Day Subscription</li>
-         <li><span class="check flex">✔</span> Renew Monthly</li>`
-      :`<li><span class="check">✔</span> Earn ₦${p.daily.toLocaleString()} Daily</li>
-         <li><span class="check">✔</span> ${dailyROI}% Daily ROI</li>
-         <li><span class="check">✔</span> ₦${total30.toLocaleString()} in 30 Days</li>
-         <li><span class="check">✔</span> Capital Locked 30 Days</li>
-         <li><span class="check">✔</span> One Active Investment</li>`;
-
+    card.className='card '+g.cls;
     card.innerHTML=`
-      <div class="badge ${p.bcls}">${p.name}</div>
-      <h3>${p.name} Plan</h3>
-      <div class="price">₦${p.amount.toLocaleString()}</div>
-      <div class="price-sub">₦${p.daily.toLocaleString()}/day for 30 days</div>
-      <ul class="features">${features}</ul>
-      <button class="invest-btn" data-name="${p.name}" data-amount="${p.amount}" data-flexible="${p.flexible}">
-        Invest in ${p.name}
+      <div class="badge ${g.bcls}">${g.badge}</div>
+      <h3>${g.emoji} ${esc(g.name)}</h3>
+      <div class="price">${money(g.target)} target</div>
+      <div class="price-sub">Suggested: ${money(g.suggested)} ${freqLabel(g.frequency)}</div>
+      <ul class="features">
+        <li><span class="check">✔</span> Reach it in about ${rounds} ${g.frequency==='daily'?'days':'weeks'}</li>
+        <li><span class="check">✔</span> Set your own amount — change it any time</li>
+        <li><span class="check">✔</span> Move savings back to your balance anytime</li>
+        <li><span class="check">✔</span> No returns promised — your money, your goal</li>
+      </ul>
+      <button class="invest-btn goal-btn" data-name="${esc(g.name)}" data-target="${g.target}" data-suggested="${g.suggested}" data-frequency="${g.frequency}">
+        Start ${esc(g.name)} Goal
       </button>`;
     c.appendChild(card);
   });
 }
 
-function lockButtons(msg){
-  document.querySelectorAll('.invest-btn').forEach(b=>{
-    b.disabled=true;b.textContent=msg||'Investment Active';
-  });
+function showGoalConfirm(d){
+  if(userData.savingGoal){toast('You already have an active savings goal',true);return}
+  if(userData.investment){toast('Please settle your old plan on the dashboard first',true);return}
+  const target=+d.target;
+  document.getElementById('modalTitle').textContent='Start Savings Goal';
+  document.getElementById('modalBody').innerHTML=`
+    <p><strong>Goal:</strong> ${esc(d.name)}</p>
+    <p><strong>Target:</strong> ${money(target)}</p>
+    <p>Your first contribution is taken from your wallet balance now. You can add more or move it back any time from the dashboard. <strong>No interest or returns are promised.</strong></p>`;
+  document.getElementById('modalInputs').innerHTML=`
+    <label>Contribution amount (₦)</label>
+    <input type="number" id="goalAmount" value="${d.suggested}" min="100">
+    <label>How often?</label>
+    <select id="goalFreq">
+      <option value="daily" ${d.frequency==='daily'?'selected':''}>Daily</option>
+      <option value="weekly" ${d.frequency==='weekly'?'selected':''}>Weekly</option>
+      <option value="monthly">Monthly</option>
+    </select>`;
+  document.getElementById('confirmBtn').onclick=()=>{
+    const amount=parseFloat(document.getElementById('goalAmount').value);
+    const frequency=document.getElementById('goalFreq').value;
+    startGoal(d.name,target,amount,frequency);
+  };
+  document.getElementById('confirmModal').classList.add('show');
 }
 
+async function startGoal(name,target,amount,frequency){
+  if(!amount||amount<100)return toast('Minimum contribution is ₦100',true);
+  if((userData.balance||0)<amount)return toast('Insufficient balance. Please deposit first.',true);
+  const userRef=doc(db,"users",currentUser.uid);
+  try{
+    await updateDoc(userRef,{
+      balance:userData.balance-amount,
+      savingGoal:{name:name,targetAmount:target,contribution:amount,frequency:frequency,savedAmount:amount,startDate:serverTimestamp()}
+    });
+    closeModal();
+    toast('🎉 Savings goal started!');
+    setTimeout(()=>location.reload(),1100);
+  }catch(e){toast('Could not start goal: '+e.message,true)}
+}
+
+/* ───────────────── Ajo teams ───────────────── */
+function teamFormValues(){
+  return {
+    name:document.getElementById('teamName').value.trim(),
+    targetMembers:parseInt(document.getElementById('teamMembersCount').value,10),
+    contribution:parseFloat(document.getElementById('teamContribution').value),
+    cycleDays:selectedCycleDays,
+    position:parseInt(document.getElementById('teamPosition').value||'1',10)
+  };
+}
+
+function refreshTeamForm(){
+  const countSel=document.getElementById('teamMembersCount');
+  const posSel=document.getElementById('teamPosition');
+  const n=parseInt(countSel.value,10)||5;
+  const prev=parseInt(posSel.value||'1',10);
+  posSel.innerHTML='';
+  for(let p=1;p<=n;p++){
+    const opt=document.createElement('option');
+    opt.value=String(p);
+    opt.textContent=`Position ${p}${p===1?' — pack in the first round':p===n?' — pack last':''}`;
+    posSel.appendChild(opt);
+  }
+  posSel.value=String(Math.min(Math.max(1,prev),n));
+
+  const {targetMembers,contribution,cycleDays}=teamFormValues();
+  const pot=(targetMembers||0)*(contribution||0);
+  const totalDays=(targetMembers||0)*cycleDays;
+  document.getElementById('teamPreview').innerHTML=
+    `🤝 <strong>${money(contribution||0)}</strong> from each of <strong>${targetMembers||0} members</strong>, every <strong>${cycleDays} days</strong>.<br>`+
+    `💰 One member packs <strong>${money(pot)}</strong> each round, in position order 1 → ${targetMembers||0}.<br>`+
+    `📅 Full cycle: <strong>${targetMembers||0} rounds over about ${totalDays} days</strong> — everyone packs exactly once.`;
+}
+
+async function createTeam(){
+  const {name,targetMembers,contribution,cycleDays,position}=teamFormValues();
+  if(!name)return toast('Give your team a name',true);
+  if(!targetMembers||targetMembers<2||targetMembers>20)return toast('Team size must be 2–20 members',true);
+  if(!contribution||contribution<100)return toast('Minimum contribution is ₦100',true);
+  if(!CYCLE_DAYS.includes(cycleDays))return toast('Choose a 7, 14 or 30-day cycle',true);
+  if(!position||position<1||position>targetMembers)return toast('Pick your position',true);
+
+  const btn=document.getElementById('createTeamBtn');
+  btn.disabled=true;btn.textContent='Creating team…';
+  const pot=targetMembers*contribution;
+  const code=Math.random().toString(36).substring(2,8).toUpperCase();
+  try{
+    const teamRef=await addDoc(collection(db,'teams'),{
+      name:name,
+      ownerId:currentUser.uid,
+      ownerName:userData.username||currentUser.email||'Team owner',
+      targetMembers:targetMembers,
+      currentMembers:1,
+      memberIds:[currentUser.uid],
+      contribution:contribution,
+      cycleDays:cycleDays,
+      potAmount:pot,
+      packedCount:0,
+      status:'forming',
+      code:code,
+      createdAt:serverTimestamp()
+    });
+    await setDoc(doc(db,'teams',teamRef.id,'members',currentUser.uid),{
+      uid:currentUser.uid,
+      username:userData.username||'Member',
+      email:currentUser.email||'',
+      position:position,
+      role:'creator',
+      packed:false,
+      joinedAt:serverTimestamp()
+    });
+    // Denormalised shortcut used by the dashboard/admin panels.
+    await updateDoc(doc(db,'users',currentUser.uid),{
+      ajoCircle:{
+        name:name,members:targetMembers,contribution:contribution,
+        frequency:`${cycleDays}-day cycle`,cycleDays:cycleDays,
+        potAmount:pot,teamId:teamRef.id,slot:`Position ${position}`,status:'forming'
+      }
+    });
+    toast('🎉 Team created! Share the invite link below so members can join.');
+    document.getElementById('teamName').value='';
+    await loadTeams();
+    document.getElementById('myTeams')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    toast('Could not create team: '+e.message,true);
+  }
+  btn.disabled=false;btn.textContent='Create Team';
+}
+
+async function fetchMembers(teamId){
+  const snap=await getDocs(collection(db,'teams',teamId,'members'));
+  const list=[];
+  snap.forEach(d=>list.push(d.data()));
+  list.sort((a,b)=>(a.position||0)-(b.position||0));
+  membersCache[teamId]=list;
+  return list;
+}
+
+async function loadTeams(){
+  try{
+    const mineSnap=await getDocs(query(collection(db,'teams'),where('memberIds','array-contains',currentUser.uid)));
+    myTeams=[];
+    mineSnap.forEach(d=>myTeams.push({id:d.id,...d.data()}));
+    await Promise.all(myTeams.map(t=>fetchMembers(t.id)));
+
+    const openSnap=await getDocs(query(collection(db,'teams'),where('status','==','forming')));
+    openTeams=[];
+    openSnap.forEach(d=>{const t={id:d.id,...d.data()}; if(!(t.memberIds||[]).includes(currentUser.uid))openTeams.push(t);});
+    await Promise.all(openTeams.map(t=>fetchMembers(t.id)));
+  }catch(e){
+    document.getElementById('myTeams').innerHTML='<div class="empty-box" style="grid-column:1/-1">Could not load teams. If you just deployed this update, make sure the new Firestore rules are deployed (see RECOVERY-PLAN.md).</div>';
+    document.getElementById('openTeams').innerHTML='';
+    console.error(e);
+    return;
+  }
+  renderMyTeams();
+  renderOpenTeams();
+}
+
+function statusPill(status){
+  const label=status==='active'?'Active':status==='completed'?'Completed':'Forming';
+  return `<span class="status-pill st-${esc(status)}">${label}</span>`;
+}
+
+function teamCard(team,isMine){
+  const members=membersCache[team.id]||[];
+  const joined=members.length||team.currentMembers||1;
+  const potNow=(team.startedMembers||team.targetMembers)*team.contribution;
+  const pot=team.status==='forming'?team.targetMembers*team.contribution:potNow;
+  const myMember=members.find(m=>m.uid===currentUser.uid);
+  const nextPacker=team.status==='active'?members.find(m=>!m.packed):null;
+  const packedCount=members.filter(m=>m.packed).length;
+  const totalRounds=team.startedMembers||joined;
+
+  const memberList=members.length?`
+    <ul class="member-list">
+      ${members.map(m=>`<li><span><strong>#${m.position}</strong> ${esc(m.username||'Member')}${m.uid===currentUser.uid?' (you)':''}</span>
+        ${m.packed?'<span class="packed-tag">✓ Packed</span>':'<span class="waiting-tag">Waiting</span>'}</li>`).join('')}
+    </ul>`:'<p style="font-size:12px;color:#999">Members loading…</p>';
+
+  let actions='';
+  if(isMine){
+    if(team.status==='forming'&&isTeamAdmin(team)){
+      actions+=`<button class="invest-btn pack-btn" data-action="start" data-team="${team.id}">▶ Start Team (${joined} joined)</button>`;
+    }
+    if(team.status==='active'&&isTeamAdmin(team)&&nextPacker){
+      actions+=`<button class="invest-btn pack-btn" data-action="pack" data-team="${team.id}">💰 Mark #${nextPacker.position} ${esc(nextPacker.username||'member')} as packed — ${money(team.potAmount||pot)}</button>`;
+    }
+    actions+=`<button class="invest-btn secondary pack-btn" data-action="copy" data-team="${team.id}">🔗 Copy Invite Link</button>`;
+    const canLeave=team.status==='forming'&&!(team.ownerId===currentUser.uid&&joined>1);
+    if(canLeave)actions+=`<button class="invest-btn secondary pack-btn" data-action="leave" data-team="${team.id}">Leave Team</button>`;
+  }else{
+    const full=joined>=(team.targetMembers||0);
+    actions+=`<button class="invest-btn pack-btn" data-action="join" data-team="${team.id}" ${full?'disabled':''}>${full?'Team Full':'Join Team — pick your position'}</button>`;
+  }
+
+  const progressLine=team.status==='active'
+    ?`<div class="price-sub">Round progress: <strong>${packedCount} of ${totalRounds}</strong> members have packed${nextPacker?` · next to pack: <strong>#${nextPacker.position} ${esc(nextPacker.username||'')}</strong>`:''}</div>`
+    :team.status==='completed'
+      ?`<div class="price-sub">✅ Cycle complete — every member has packed once.</div>`
+      :`<div class="price-sub">${joined} of ${team.targetMembers} joined · waiting for the owner to start${myMember?` · you are <strong>position #${myMember.position}</strong>`:''}</div>`;
+
+  return `
+  <div class="card" style="overflow:visible">
+    <div class="badge" style="background:#ff9800">${team.cycleDays}-day cycle</div>
+    <h3>🤝 ${esc(team.name)}</h3>
+    <div style="margin:6px 0">${statusPill(team.status)} <span style="font-size:11px;color:#999">code ${esc(team.code||'—')}</span></div>
+    <div class="price">${money(team.potAmount||pot)} pot</div>
+    <div class="price-sub">${team.targetMembers} members × ${money(team.contribution)} ${cycleText(team.cycleDays)} · one packs each round</div>
+    ${progressLine}
+    ${memberList}
+    <div class="btn-row" style="flex-direction:column">${actions}</div>
+  </div>`;
+}
+
+function renderMyTeams(){
+  const c=document.getElementById('myTeams');
+  if(!myTeams.length){
+    c.innerHTML='<div class="empty-box" style="grid-column:1/-1">You are not in any ajo team yet.<br>Create one above, or join an open team below.</div>';
+    return;
+  }
+  c.innerHTML=myTeams.sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0)).map(t=>teamCard(t,true)).join('');
+}
+
+function renderOpenTeams(){
+  const c=document.getElementById('openTeams');
+  const visible=openTeams.filter(t=>(membersCache[t.id]?.length||0)<(t.targetMembers||0));
+  if(!visible.length){
+    c.innerHTML='<div class="empty-box" style="grid-column:1/-1">No open teams right now.<br>Create the first team above and share its invite link.</div>';
+    return;
+  }
+  c.innerHTML=visible.map(t=>teamCard(t,false)).join('');
+}
+
+async function startTeam(teamId){
+  const team=myTeams.find(t=>t.id===teamId)||openTeams.find(t=>t.id===teamId);
+  if(!team)return;
+  const members=await fetchMembers(teamId);
+  if(members.length<2)return toast('A team needs at least 2 members to start',true);
+  const positions=members.map(m=>m.position).sort((a,b)=>a-b);
+  const contiguous=positions.every((p,i)=>p===i+1);
+  if(!contiguous)return toast('Positions must run 1, 2, 3… with no gaps before starting. Ask the missing member to join, or someone to leave and re-join.',true);
+  if(!confirm(`Start "${team.name}" with ${members.length} members?\n\nEach round (every ${team.cycleDays} days) one member packs ${money(members.length*team.contribution)}.\nPositions 1–${members.length} pack in order.`))return;
+  try{
+    await updateDoc(doc(db,'teams',teamId),{
+      status:'active',
+      startedMembers:members.length,
+      potAmount:members.length*team.contribution,
+      packedCount:0,
+      startedAt:serverTimestamp()
+    });
+    toast('▶ Team started! Position #1 packs first in '+team.cycleDays+' days.');
+    await loadTeams();
+  }catch(e){toast('Could not start team: '+e.message,true)}
+}
+
+async function markPacked(teamId){
+  const team=myTeams.find(t=>t.id===teamId);
+  if(!team)return;
+  const members=await fetchMembers(teamId);
+  const next=members.find(m=>!m.packed);
+  if(!next)return toast('Everyone has already packed in this team',true);
+  const pot=team.potAmount||members.length*team.contribution;
+  if(!confirm(`Record that position #${next.position} (${next.username||'member'}) has packed ${money(pot)} this round?\n\nOnly confirm when the money has actually been handed over / transferred.`))return;
+  try{
+    await updateDoc(doc(db,'teams',teamId,'members',next.uid),{packed:true,packedAt:serverTimestamp()});
+    const packedCount=members.filter(m=>m.packed).length+1;
+    const total=team.startedMembers||members.length;
+    await updateDoc(doc(db,'teams',teamId),{
+      packedCount:packedCount,
+      status:packedCount>=total?'completed':'active'
+    });
+    toast(`💰 #${next.position} packed ${money(pot)}!${packedCount>=total?' Team cycle complete 🎉':''}`);
+    await loadTeams();
+  }catch(e){toast('Could not record packing: '+e.message,true)}
+}
+
+async function leaveTeam(teamId){
+  const team=myTeams.find(t=>t.id===teamId);
+  if(!team||team.status!=='forming')return toast('Only teams that have not started can be left',true);
+  if(!confirm(`Leave "${team.name}"? Your position will be freed for someone else.`))return;
+  try{
+    await deleteDoc(doc(db,'teams',teamId,'members',currentUser.uid));
+    await updateDoc(doc(db,'teams',teamId),{memberIds:arrayRemove(currentUser.uid),currentMembers:Math.max(0,(team.currentMembers||1)-1)});
+    const fresh=await getDoc(doc(db,'users',currentUser.uid));
+    if(fresh.exists()&&fresh.data().ajoCircle?.teamId===teamId){
+      await updateDoc(doc(db,'users',currentUser.uid),{ajoCircle:deleteField()});
+    }
+    toast('You have left the team.');
+    if(team.ownerId===currentUser.uid){
+      // Owner was the last member — clean up the empty team.
+      const members=await fetchMembers(teamId);
+      if(!members.length)await deleteDoc(doc(db,'teams',teamId));
+    }
+    await loadTeams();
+  }catch(e){toast('Could not leave team: '+e.message,true)}
+}
+
+function copyInvite(teamId){
+  const url=`${location.origin}${location.pathname}?join=${teamId}`;
+  navigator.clipboard.writeText(url)
+    .then(()=>toast('🔗 Invite link copied — send it to your team members!'))
+    .catch(()=>toast('Invite link: '+url));
+}
+
+async function openJoinModal(teamId){
+  let team=openTeams.find(t=>t.id===teamId)||myTeams.find(t=>t.id===teamId);
+  try{
+    const snap=await getDoc(doc(db,'teams',teamId));
+    if(!snap.exists())return toast('That team no longer exists',true);
+    team={id:snap.id,...snap.data()};
+  }catch(e){return toast('Could not load that team: '+e.message,true)}
+  if((team.memberIds||[]).includes(currentUser.uid))return toast('You are already in this team');
+
+  const members=await fetchMembers(teamId);
+  const taken=new Set(members.map(m=>m.position));
+  const available=[];
+  for(let p=1;p<=team.targetMembers;p++)if(!taken.has(p))available.push(p);
+  if(!available.length)return toast('This team is already full',true);
+
+  document.getElementById('modalTitle').textContent='Join Ajo Team';
+  document.getElementById('modalBody').innerHTML=`
+    <p><strong>Team:</strong> ${esc(team.name)}</p>
+    <p><strong>Contribution:</strong> ${money(team.contribution)} every <strong>${team.cycleDays} days</strong></p>
+    <p><strong>Members:</strong> ${members.length} of ${team.targetMembers} joined</p>
+    <div class="highlight">Pot each round: ${money(team.targetMembers*team.contribution)}</div>
+    <p>Pick your position — that is the round when you pack. No money is taken now; contributions are coordinated with your team each round. Any admin fee must be agreed with the team owner upfront.</p>`;
+  document.getElementById('modalInputs').innerHTML=`
+    <label>Your position</label>
+    <select id="joinPosition">
+      ${available.map(p=>`<option value="${p}">Position ${p}${p===1?' — pack in round 1':''}</option>`).join('')}
+    </select>`;
+  document.getElementById('confirmBtn').onclick=async()=>{
+    const position=parseInt(document.getElementById('joinPosition').value,10);
+    await joinTeam(team,position);
+  };
+  document.getElementById('confirmModal').classList.add('show');
+}
+
+async function joinTeam(team,position){
+  const teamId=team.id;
+  const members=await fetchMembers(teamId);
+  if(members.some(m=>m.uid===currentUser.uid))return toast('You are already in this team',true);
+  if(members.some(m=>m.position===position))return toast('That position was just taken — pick another',true);
+  try{
+    await setDoc(doc(db,'teams',teamId,'members',currentUser.uid),{
+      uid:currentUser.uid,
+      username:userData.username||'Member',
+      email:currentUser.email||'',
+      position:position,
+      role:'member',
+      packed:false,
+      joinedAt:serverTimestamp()
+    });
+    await updateDoc(doc(db,'teams',teamId),{
+      memberIds:arrayUnion(currentUser.uid),
+      currentMembers:members.length+1
+    });
+    await updateDoc(doc(db,'users',currentUser.uid),{
+      ajoCircle:{
+        name:team.name,members:team.targetMembers,contribution:team.contribution,
+        frequency:`${team.cycleDays}-day cycle`,cycleDays:team.cycleDays,
+        potAmount:team.targetMembers*team.contribution,teamId:teamId,
+        slot:`Position ${position}`,status:'forming'
+      }
+    });
+    closeModal();
+    toast(`🤝 You joined "${team.name}" at position #${position}!`);
+    await loadTeams();
+    document.getElementById('myTeams')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){toast('Could not join team: '+e.message,true)}
+}
+
+/* ───────────────── Page init ───────────────── */
 onAuthStateChanged(auth,async user=>{
   if(!user){window.location.href="login.html";return}
   currentUser=user;
@@ -310,71 +773,53 @@ onAuthStateChanged(auth,async user=>{
   userData=snap.data();
 
   document.getElementById("balance").innerText=(userData.balance||0).toLocaleString();
-  document.getElementById("planStatus").innerText=userData.activePlan||"None";
+  document.getElementById("planStatus").innerText=userData.savingGoal?.name||"None";
 
-  renderPlans(flexiblePlans,'flexiblePlans');
-  renderPlans(growthPlans,'growthPlans');
-
-  if(userData.activePlan){
+  renderGoals();
+  if(userData.savingGoal){
     document.getElementById('activeBanner').style.display='block';
-    document.getElementById('activePlanName').innerText=userData.activePlan+' Plan';
-    lockButtons('Investment Active');
+    document.getElementById('activePlanName').innerText=userData.savingGoal.name;
+    document.querySelectorAll('.goal-btn').forEach(b=>{b.disabled=true;b.textContent='Goal Active'});
   }
-
-  document.querySelectorAll('.invest-btn').forEach(b=>{
-    b.addEventListener('click',()=>showConfirm(b.dataset));
+  document.querySelectorAll('.goal-btn').forEach(b=>{
+    b.addEventListener('click',()=>showGoalConfirm(b.dataset));
   });
-});
 
-function showConfirm(d){
-  if(userData.activePlan){toast('You already have an active plan',true);return}
-  const amount=+d.amount;
-  if(userData.balance<amount){toast('Insufficient balance. Please deposit.',true);return}
-  const allPlans=[...flexiblePlans,...growthPlans];
-  const p=allPlans.find(x=>x.amount===amount);
-
-  const body=document.getElementById('modalBody');
-  body.innerHTML=`
-    <p><strong>Plan:</strong> ${d.name}</p>
-    <p><strong>Amount:</strong> ₦${amount.toLocaleString()}</p>
-    <p><strong>Daily Earning:</strong> ₦${p.daily.toLocaleString()}</p>
-    <p><strong>Duration:</strong> 30 Days</p>
-    <div class="highlight">Total Return: ₦${(p.daily*30).toLocaleString()}</div>
-    ${p.flexible?'<p style="color:#00838f;font-size:13px">⚡ Flexible: Withdraw capital + profit anytime</p>'
-               :'<p style="color:#e65100;font-size:13px">🔒 Capital locked for 30 days</p>'}`;
-
-  document.getElementById('confirmBtn').onclick=()=>doInvest(d.name,amount,p);
-  document.getElementById('confirmModal').classList.add('show');
-}
-
-async function doInvest(planName,amount,plan){
-  closeModal();
-  const userRef=doc(db,"users",currentUser.uid);
-  try{
-    await updateDoc(userRef,{
-      balance:userData.balance-amount,
-      plan:planName,
-      activePlan:planName,
-      investment:{
-        planName:planName,
-        amount:amount,
-        dailyEarning:plan.daily,
-        startDate:serverTimestamp(),
-        duration:30,
-        totalExpected:plan.daily*30,
-        flexible:plan.flexible
-      }
+  // Team creation form wiring
+  document.querySelectorAll('.cycle-opt').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.cycle-opt').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedCycleDays=parseInt(btn.dataset.days,10);
+      refreshTeamForm();
     });
-    toast('🎉 Investment successful!');
-    userData.balance-=amount;
-    userData.activePlan=planName;
-    document.getElementById("balance").innerText=userData.balance.toLocaleString();
-    document.getElementById("planStatus").innerText=planName;
-    document.getElementById('activeBanner').style.display='block';
-    document.getElementById('activePlanName').innerText=planName+' Plan';
-    lockButtons('Investment Active');
-  }catch(e){toast('Investment failed: '+e.message,true)}
-}
+  });
+  document.getElementById('teamMembersCount').addEventListener('change',refreshTeamForm);
+  document.getElementById('teamContribution').addEventListener('input',refreshTeamForm);
+  document.getElementById('createTeamBtn').addEventListener('click',createTeam);
+  refreshTeamForm();
+
+  // Team cards: one delegated handler for create/join/start/pack/leave/copy actions
+  document.body.addEventListener('click',async e=>{
+    const btn=e.target.closest('[data-action]');
+    if(!btn||btn.disabled)return;
+    const teamId=btn.dataset.team;
+    if(btn.dataset.action==='join')return openJoinModal(teamId);
+    if(btn.dataset.action==='start')return startTeam(teamId);
+    if(btn.dataset.action==='pack')return markPacked(teamId);
+    if(btn.dataset.action==='leave')return leaveTeam(teamId);
+    if(btn.dataset.action==='copy')return copyInvite(teamId);
+  });
+
+  await loadTeams();
+
+  // Invite links: invest.html?join=TEAMID
+  const joinId=new URLSearchParams(location.search).get('join');
+  if(joinId){
+    document.getElementById('teamsAnchor')?.scrollIntoView({behavior:'smooth'});
+    openJoinModal(joinId);
+  }
+});
 </script>
 </body>
 </html>

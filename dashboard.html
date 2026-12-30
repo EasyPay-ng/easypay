@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard — EasyPay</title>
+<title>Dashboard — EasyPay Savings Club</title>
 <link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -90,10 +90,71 @@ header h2{
 }
 .action-btn span{font-size:12px;font-weight:600;color:#444}
 
+async function loadDashboardTeams(user,data){
+  const wrap=document.getElementById('teamsSection');
+  if(!wrap)return;
+  let teams=[];
+  try{
+    const snap=await getDocs(query(collection(db,'teams'),where('memberIds','array-contains',user.uid)));
+    snap.forEach(d=>teams.push({id:d.id,...d.data()}));
+  }catch(e){
+    console.error('Could not load ajo teams (deploy new firestore.rules if this persists):',e);
+  }
+
+  if(!teams.length){
+    // Legacy single-circle record from the previous version
+    if(data.ajoCircle){
+      const a=data.ajoCircle;
+      wrap.innerHTML=`
+        <div class="section-title">🤝 My Ajo Circle</div>
+        <div class="stats">
+          <div class="stat-card"><div class="card-label">Circle</div><div class="card-value">${a.name}</div></div>
+          <div class="stat-card"><div class="card-label">Pot each round</div><div class="card-value green">₦${Number(a.potAmount||0).toLocaleString()}</div></div>
+          <div class="stat-card"><div class="card-label">Contribution</div><div class="card-value">₦${Number(a.contribution||0).toLocaleString()}</div><div class="days-text">${a.cycleDays?`every ${a.cycleDays} days`:a.frequency||''} · ${a.members} members</div></div>
+          <div class="stat-card"><div class="card-label">My slot</div><div class="card-value" style="font-size:15px">${a.slot||'Pending confirmation'}</div></div>
+        </div>
+        <div style="margin:12px 16px"><button class="no-plan-btn" onclick="location.href='invest.html#teamsAnchor'">Create or join a team →</button></div>`;
+    }
+    return;
+  }
+
+  const memberLists={};
+  await Promise.all(teams.map(async t=>{
+    try{
+      const ms=await getDocs(collection(db,'teams',t.id,'members'));
+      const list=[]; ms.forEach(d=>list.push(d.data()));
+      list.sort((x,y)=>(x.position||0)-(y.position||0));
+      memberLists[t.id]=list;
+    }catch(e){memberLists[t.id]=[];}
+  }));
+
+  wrap.innerHTML=`<div class="section-title">🤝 My Ajo Teams</div>`+teams.map(t=>{
+    const members=memberLists[t.id]||[];
+    const mine=members.find(m=>m.uid===user.uid);
+    const packed=members.filter(m=>m.packed).length;
+    const next=members.find(m=>!m.packed);
+    const status=t.status==='active'?'Active':t.status==='completed'?'Completed':'Forming';
+    const progress=t.status==='active'
+      ?`<div class="days-text">${packed} of ${t.startedMembers||members.length} packed${next?` · next: #${next.position} ${next.username||''}`:''}</div>`
+      :t.status==='completed'
+        ?`<div class="days-text">✅ Everyone has packed once</div>`
+        :`<div class="days-text">${members.length} of ${t.targetMembers} joined · ${mine?`you are #${mine.position}`:''}</div>`;
+    return `
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat-card"><div class="card-label">Team (${status})</div><div class="card-value" style="font-size:16px">${t.name}</div><div class="days-text">every ${t.cycleDays} days · one packs each round</div></div>
+      <div class="stat-card"><div class="card-label">Pot each round</div><div class="card-value green">₦${Number(t.potAmount||0).toLocaleString()}</div><div class="days-text">${t.targetMembers} members × ₦${Number(t.contribution||0).toLocaleString()}</div></div>
+      <div class="stat-card"><div class="card-label">My position</div><div class="card-value">${mine?('#'+mine.position):'—'}</div>${progress}</div>
+    </div>`;
+  }).join('')+`
+    <div style="margin:4px 16px 0"><button class="no-plan-btn" onclick="location.href='invest.html#teamsAnchor'">Manage my teams →</button></div>`;
+}
+
 /* CAROUSEL */
 .carousel{margin:12px 16px;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);position:relative}
-.carousel img{width:100%;height:170px;object-fit:cover;display:none;transition:opacity .5s}
-.carousel img.active{display:block}
+.carousel-slide{width:100%;min-height:170px;display:none;flex-direction:column;justify-content:center;gap:8px;padding:24px;text-align:center;background:linear-gradient(135deg,#e8f5e9,#c8e6c9)}
+.carousel-slide.active{display:flex}
+.carousel-slide strong{font-size:20px;color:#006b35}
+.carousel-slide span{font-size:13px;color:#33523d;max-width:420px;margin:auto;line-height:1.6}
 .carousel-dots{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
 .carousel-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.5);transition:.3s}
 .carousel-dot.active{background:#fff;width:20px;border-radius:4px}
@@ -217,15 +278,15 @@ header h2{
 <div class="hero">
   <small>Available Balance</small>
   <h1>₦<span id="balance">0</span></h1>
-  <div id="planInfo">No Active Plan</div>
+  <div id="planInfo">No savings goal yet</div>
 </div>
 
 <div class="flex-withdraw-bar" id="flexBar">
   <div class="info">
-    <strong>⚡ Flexible Plan Active</strong>
-    Withdraw your capital + earnings anytime.
+    <strong>🎯 Savings Goal Active</strong>
+    Move your saved money back to your balance anytime — it's yours.
   </div>
-  <button class="flex-withdraw-btn" id="flexWithdrawBtn">Withdraw Capital</button>
+  <button class="flex-withdraw-btn" id="flexWithdrawBtn">Withdraw Savings</button>
 </div>
 
 <div class="quick-actions">
@@ -238,15 +299,15 @@ header h2{
     <span>Withdraw</span>
   </button>
   <button class="action-btn" onclick="location.href='invest.html'">
-    <div class="action-icon" style="background:linear-gradient(135deg,#fff3e0,#ffe0b2)">📦</div>
-    <span>Invest</span>
+    <div class="action-icon" style="background:linear-gradient(135deg,#fff3e0,#ffe0b2)">🎯</div>
+    <span>Save</span>
   </button>
 </div>
 
 <div class="carousel">
-  <img src="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772404909/what-is-investment_bznczq.webp" class="active" loading="lazy">
-  <img src="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772404909/ROI-return-on-investment-1024x626_apfrbs.jpg" loading="lazy">
-  <img src="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772404908/Return-on-Investment-Formula-ROI_zxmjno.jpg" loading="lazy">
+  <div class="carousel-slide active"><strong>🎯 Set a goal</strong><span>Rent, school fees, emergency fund — pick a target and save small, small.</span></div>
+  <div class="carousel-slide"><strong>🤝 Join an ajo circle</strong><span>Contribute with trusted people and receive the pot on your turn.</span></div>
+  <div class="carousel-slide"><strong>💚 Your money stays yours</strong><span>No promised returns. Withdraw your savings to your balance anytime.</span></div>
   <div class="carousel-dots">
     <div class="carousel-dot active"></div>
     <div class="carousel-dot"></div>
@@ -256,12 +317,14 @@ header h2{
 
 <div id="investmentSection"></div>
 
+<div id="teamsSection"></div>
+
 <div class="bottom-nav">
   <div onclick="location.href='index.html'">
     <span class="nav-icon">🏠</span><span>Home</span>
   </div>
   <div onclick="location.href='invest.html'">
-    <span class="nav-icon">📦</span><span>Plans</span>
+    <span class="nav-icon">🎯</span><span>Savings</span>
   </div>
   <div onclick="location.href='deposit.html'">
     <span class="nav-icon">💳</span><span>Deposit</span>
@@ -280,10 +343,10 @@ header h2{
 <!-- WITHDRAW CAPITAL MODAL -->
 <div class="modal-bg" id="withdrawModal">
   <div class="modal-box">
-    <h3>⚡ Withdraw Capital + Earnings</h3>
-    <p>This will end your current investment and return your capital plus all earned profit to your balance.</p>
+    <h3>💚 Move Savings to Balance</h3>
+    <p>This will end your savings goal and return everything you saved (your own money) to your available balance.</p>
     <div class="amount-big" id="withdrawAmount">₦0</div>
-    <p style="font-size:12px;color:#999">Your flexible plan will be closed. You can re-subscribe anytime.</p>
+    <p style="font-size:12px;color:#999">Your goal will be closed. You can start a new one anytime.</p>
     <div class="modal-actions">
       <button class="btn-cancel" onclick="document.getElementById('withdrawModal').classList.remove('show')">Cancel</button>
       <button class="btn-danger" id="confirmWithdrawBtn">Confirm Withdraw</button>
@@ -296,7 +359,7 @@ header h2{
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,updateDoc,deleteField,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import{getFirestore,doc,getDoc,updateDoc,deleteField,collection,getDocs,query,where}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig={
   apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",
@@ -324,125 +387,188 @@ async function initAuth(){
     const userRef=doc(db,"users",user.uid);
     const snap=await getDoc(userRef);
     if(!snap.exists())return;
-    let data=snap.data();
+    const data=snap.data();
     const displayName=user.displayName||data.fullname||data.username||"User";
     document.getElementById("username").innerText=displayName;
     document.getElementById("userInitial").innerText=displayName.charAt(0).toUpperCase();
-    if(data.investment){await handleDailyCredit(userRef,data);const u2=await getDoc(userRef);data=u2.data()}
+    // NOTE: the old version auto-credited "daily earnings" here. That created money
+    // from nothing and has been removed — balances only change when the member's
+    // own deposit is approved, or they move their own savings.
     updateUI(data);
+    loadDashboardTeams(user,data);
   });
 }
 initAuth();
 
-async function handleDailyCredit(userRef,data){
-  const inv=data.investment;
-  const now=new Date();
-  const start=new Date(inv.startDate.seconds*1000);
-  const lastCredit=inv.lastCreditDate?new Date(inv.lastCreditDate.seconds*1000):start;
-  const totalDays=Math.floor((now-start)/(1000*60*60*24));
-  const creditedDays=Math.floor((lastCredit-start)/(1000*60*60*24));
-  let daysToCredit=totalDays-creditedDays;
-  if(daysToCredit<=0)return;
-  const expired=totalDays>=inv.duration;
-  if(expired)daysToCredit=inv.duration-creditedDays;
-  const earningsAmount=Math.max(0,daysToCredit*inv.dailyEarning);
-  let newBalance=(data.balance||0)+earningsAmount;
-  const updates={balance:newBalance,"investment.lastCreditDate":serverTimestamp()};
-  if(expired){
-    if(inv.flexible){newBalance+=inv.amount;updates.balance=newBalance}
-    updates.investment=deleteField();
-    updates.activePlan=null;
-  }
-  await updateDoc(userRef,updates);
-}
+function freqLabel(f){return f==='daily'?'per day':f==='weekly'?'per week':'per month'}
 
 function updateUI(data){
   document.getElementById("balance").innerText=(data.balance||0).toLocaleString();
   const flexBar=document.getElementById('flexBar');
   flexBar.style.display='none';
+  const section=document.getElementById("investmentSection");
+  let cards='';
 
-  if(!data.investment){
-    document.getElementById("planInfo").innerText="No Active Plan";
-    document.getElementById("investmentSection").innerHTML=`
-      <div class="no-plan">
-        <div class="no-plan-icon">📈</div>
-        <h3>No Active Investment</h3>
-        <p>Start earning daily returns by choosing an investment plan.</p>
-        <button class="no-plan-btn" onclick="location.href='invest.html'">View Plans</button>
+  // ── Legacy old investment plan: return PRINCIPAL only, no promised earnings ──
+  if(data.investment){
+    document.getElementById("planInfo").innerText="Old plan ending — see below";
+    const inv=data.investment;
+    section.innerHTML=`
+      <div class="no-plan" style="text-align:left;border:2px solid #ffa000;background:#fff8e1">
+        <div class="no-plan-icon">⚠️</div>
+        <h3 style="text-align:center">Your old investment plan has ended</h3>
+        <p>EasyPay now runs as a savings club with no promised returns, so the old daily-earnings plans are closed.
+        The money you put in (<strong>₦${(inv.amount||0).toLocaleString()}</strong>) is still yours — tap below to return it to your available balance.
+        No earnings will be added, because none were ever actually generated.</p>
+        <div style="text-align:center"><button class="no-plan-btn" id="legacyReturnBtn">Return my ₦${(inv.amount||0).toLocaleString()} to balance</button></div>
       </div>`;
+    document.getElementById('legacyReturnBtn').onclick=async()=>{
+      const userRef=doc(db,"users",auth.currentUser.uid);
+      const latest=await getDoc(userRef);
+      const ld=latest.data();
+      const principal=Number(ld.investment?.amount||0);
+      await updateDoc(userRef,{
+        balance:(ld.balance||0)+principal,
+        investment:deleteField(),
+        activePlan:null,
+        plan:'none'
+      });
+      toast('Your savings are back in your balance!');
+      setTimeout(()=>location.reload(),1200);
+    };
     return;
   }
 
-  const inv=data.investment;
-  const now=new Date();
-  const start=new Date(inv.startDate.seconds*1000);
-  const daysPassed=Math.min(Math.floor((now-start)/(1000*60*60*24)),inv.duration);
-  const progress=Math.min((daysPassed/inv.duration)*100,100);
-  const earned=daysPassed*inv.dailyEarning;
-
-  document.getElementById("planInfo").innerText=inv.planName+" Plan"+(inv.flexible?" ⚡":" 🔒");
-
-  if(inv.flexible){
+  // ── Savings goal ──
+  if(data.savingGoal){
+    const g=data.savingGoal;
+    const saved=Number(g.savedAmount||0), target=Number(g.targetAmount||0);
+    const progress=target>0?Math.min(100,(saved/target)*100):0;
+    document.getElementById("planInfo").innerText="🎯 "+g.name;
     flexBar.style.display='flex';
-    const capitalReturn=inv.amount;
-    document.getElementById('withdrawAmount').innerText='₦'+(data.balance+capitalReturn).toLocaleString();
+    document.getElementById('withdrawAmount').innerText='₦'+(saved).toLocaleString()+' back to balance';
     document.getElementById('confirmWithdrawBtn').onclick=async()=>{
       const userRef=doc(db,"users",auth.currentUser.uid);
       const latest=await getDoc(userRef);
       const ld=latest.data();
+      const amount=Number(ld.savingGoal?.savedAmount||0);
       await updateDoc(userRef,{
-        balance:(ld.balance||0)+inv.amount,
-        investment:deleteField(),
-        activePlan:null
+        balance:(ld.balance||0)+amount,
+        savingGoal:deleteField()
       });
       document.getElementById('withdrawModal').classList.remove('show');
-      toast('Capital returned to your balance!');
-      setTimeout(()=>location.reload(),1500);
+      toast('Savings returned to your balance!');
+      setTimeout(()=>location.reload(),1200);
     };
-    document.getElementById('flexWithdrawBtn').onclick=()=>{
-      const userRef=doc(db,"users",auth.currentUser.uid);
-      getDoc(userRef).then(s=>{
-        const d=s.data();
-        document.getElementById('withdrawAmount').innerText='₦'+((d.balance||0)+inv.amount).toLocaleString();
-        document.getElementById('withdrawModal').classList.add('show');
-      });
-    };
+    document.getElementById('flexWithdrawBtn').onclick=()=>document.getElementById('withdrawModal').classList.add('show');
+    cards+=`
+      <div class="stat-card"><div class="card-label">Goal</div><div class="card-value">${g.name}</div></div>
+      <div class="stat-card"><div class="card-label">Saved so far</div><div class="card-value green">₦${saved.toLocaleString()}</div>
+        <div class="progress-bar"><div class="progress" style="width:${progress}%"></div></div>
+        <div class="days-text">${progress.toFixed(1)}% of ₦${target.toLocaleString()}</div></div>
+      <div class="stat-card"><div class="card-label">Your contribution</div><div class="card-value">₦${Number(g.contribution||0).toLocaleString()} <span style="font-size:12px;color:#666">${freqLabel(g.frequency)}</span></div></div>
+      <div class="stat-card"><div class="card-label">Left to reach target</div><div class="card-value">₦${Math.max(0,target-saved).toLocaleString()}</div></div>
+      <div class="stat-card" style="cursor:pointer" id="addToGoalCard"><div class="card-label">Add money</div><div class="card-value green">＋ Add to goal</div><div class="days-text">Tap to move money from your balance</div></div>`;
+  } else {
+    document.getElementById("planInfo").innerText="No savings goal yet";
+    cards+=`
+      <div class="no-plan" style="grid-column:1/-1">
+        <div class="no-plan-icon">🎯</div>
+        <h3>No savings goal yet</h3>
+        <p>Set a goal for rent, school fees, emergency funds or business stock — and save small, small until you reach it.</p>
+        <button class="no-plan-btn" onclick="location.href='invest.html'">Start a Savings Goal</button>
+      </div>`;
   }
 
-  const flexLabel=inv.flexible
-    ?`<div class="stat-card"><div class="card-label">Capital (Withdrawable)</div><div class="card-value green">₦${inv.amount.toLocaleString()}</div></div>`
-    :`<div class="stat-card"><div class="card-label">Total Expected</div><div class="card-value">₦${inv.totalExpected.toLocaleString()}</div></div>`;
+  // Ajo teams are rendered by loadDashboardTeams() below (supports multiple teams).
+  let ajoHtml='';
 
-  document.getElementById("investmentSection").innerHTML=`
-    <div class="section-title">Investment Overview</div>
-    <div class="stats">
-      <div class="stat-card">
-        <div class="card-label">Daily Earnings</div>
-        <div class="card-value green">₦${inv.dailyEarning.toLocaleString()}</div>
-      </div>
-      <div class="stat-card">
-        <div class="card-label">Days Progress</div>
-        <div class="card-value">${daysPassed} / ${inv.duration}</div>
-        <div class="progress-bar"><div class="progress" style="width:${progress}%"></div></div>
-        <div class="days-text">${progress.toFixed(1)}% completed</div>
-      </div>
-      <div class="stat-card">
-        <div class="card-label">Earned So Far</div>
-        <div class="card-value green">₦${earned.toLocaleString()}</div>
-      </div>
-      ${flexLabel}
-      <div class="stat-card">
-        <div class="card-label">Amount Invested</div>
-        <div class="card-value">₦${inv.amount.toLocaleString()}</div>
-      </div>
+  section.innerHTML=`<div class="section-title">My Savings</div><div class="stats">${cards}</div>`+ajoHtml;
+
+  const addCard=document.getElementById('addToGoalCard');
+  if(addCard){
+    addCard.onclick=async()=>{
+      const input=prompt('How much do you want to add to "'+(data.savingGoal.name)+'" from your balance? (₦)');
+      const amount=parseFloat(input);
+      if(!amount||isNaN(amount))return;
+      if(amount<100)return toast('Minimum addition is ₦100',true);
+      if(amount>(data.balance||0))return toast('Insufficient balance. Please deposit first.',true);
+      const userRef=doc(db,"users",auth.currentUser.uid);
+      await updateDoc(userRef,{
+        balance:(data.balance||0)-amount,
+        "savingGoal.savedAmount":Number(data.savingGoal.savedAmount||0)+amount
+      });
+      toast('Added to your goal 🎉');
+      setTimeout(()=>location.reload(),1000);
+    };
+  }
+}
+
+async function loadDashboardTeams(user,data){
+  const wrap=document.getElementById('teamsSection');
+  if(!wrap)return;
+  let teams=[];
+  try{
+    const snap=await getDocs(query(collection(db,'teams'),where('memberIds','array-contains',user.uid)));
+    snap.forEach(d=>teams.push({id:d.id,...d.data()}));
+  }catch(e){
+    console.error('Could not load ajo teams (deploy new firestore.rules if this persists):',e);
+  }
+
+  if(!teams.length){
+    // Legacy single-circle record from the previous version
+    if(data.ajoCircle){
+      const a=data.ajoCircle;
+      wrap.innerHTML=`
+        <div class="section-title">🤝 My Ajo Circle</div>
+        <div class="stats">
+          <div class="stat-card"><div class="card-label">Circle</div><div class="card-value">${a.name}</div></div>
+          <div class="stat-card"><div class="card-label">Pot each round</div><div class="card-value green">₦${Number(a.potAmount||0).toLocaleString()}</div></div>
+          <div class="stat-card"><div class="card-label">Contribution</div><div class="card-value">₦${Number(a.contribution||0).toLocaleString()}</div><div class="days-text">${a.cycleDays?`every ${a.cycleDays} days`:a.frequency||''} · ${a.members} members</div></div>
+          <div class="stat-card"><div class="card-label">My slot</div><div class="card-value" style="font-size:15px">${a.slot||'Pending confirmation'}</div></div>
+        </div>
+        <div style="margin:12px 16px"><button class="no-plan-btn" onclick="location.href='invest.html#teamsAnchor'">Create or join a team →</button></div>`;
+    }
+    return;
+  }
+
+  const memberLists={};
+  await Promise.all(teams.map(async t=>{
+    try{
+      const ms=await getDocs(collection(db,'teams',t.id,'members'));
+      const list=[]; ms.forEach(d=>list.push(d.data()));
+      list.sort((x,y)=>(x.position||0)-(y.position||0));
+      memberLists[t.id]=list;
+    }catch(e){memberLists[t.id]=[];}
+  }));
+
+  wrap.innerHTML=`<div class="section-title">🤝 My Ajo Teams</div>`+teams.map(t=>{
+    const members=memberLists[t.id]||[];
+    const mine=members.find(m=>m.uid===user.uid);
+    const packed=members.filter(m=>m.packed).length;
+    const next=members.find(m=>!m.packed);
+    const status=t.status==='active'?'Active':t.status==='completed'?'Completed':'Forming';
+    const progress=t.status==='active'
+      ?`<div class="days-text">${packed} of ${t.startedMembers||members.length} packed${next?` · next: #${next.position} ${next.username||''}`:''}</div>`
+      :t.status==='completed'
+        ?`<div class="days-text">✅ Everyone has packed once</div>`
+        :`<div class="days-text">${members.length} of ${t.targetMembers} joined · ${mine?`you are #${mine.position}`:''}</div>`;
+    return `
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat-card"><div class="card-label">Team (${status})</div><div class="card-value" style="font-size:16px">${t.name}</div><div class="days-text">every ${t.cycleDays} days · one packs each round</div></div>
+      <div class="stat-card"><div class="card-label">Pot each round</div><div class="card-value green">₦${Number(t.potAmount||0).toLocaleString()}</div><div class="days-text">${t.targetMembers} members × ₦${Number(t.contribution||0).toLocaleString()}</div></div>
+      <div class="stat-card"><div class="card-label">My position</div><div class="card-value">${mine?('#'+mine.position):'—'}</div>${progress}</div>
     </div>`;
+  }).join('')+`
+    <div style="margin:4px 16px 0"><button class="no-plan-btn" onclick="location.href='invest.html#teamsAnchor'">Manage my teams →</button></div>`;
 }
 
 /* CAROUSEL */
-const images=document.querySelectorAll(".carousel img");
+const images=document.querySelectorAll(".carousel-slide");
 const dots=document.querySelectorAll(".carousel-dot");
 let i=0;
 setInterval(()=>{
+  if(!images.length)return;
   images[i].classList.remove("active");dots[i].classList.remove("active");
   i=(i+1)%images.length;
   images[i].classList.add("active");dots[i].classList.add("active");

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Referrals — EasyPay</title>
+<title>Invite Friends — EasyPay Savings Club</title>
 <link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/dq7fpxfbc/image/upload/v1772198392/1000250298_iy0yq0.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
 <style>
@@ -53,7 +53,7 @@ footer{margin-top:auto;padding:14px;text-align:center;color:var(--muted);font-si
 </div>
 
 <header>
-  <div class="brand">EasyPay — Referrals</div>
+  <div class="brand">EasyPay — Invite Friends</div>
   <div class="ref-box">
     <div style="text-align:right">
       <div style="font-size:11px;opacity:.8">Your referral code</div>
@@ -76,13 +76,13 @@ footer{margin-top:auto;padding:14px;text-align:center;color:var(--muted);font-si
   <div class="stat-card">
     <h3>Activated</h3>
     <div class="big" id="activatedCount">—</div>
-    <div class="muted">Invested in a plan</div>
+    <div class="muted">Started a savings goal or joined an ajo</div>
   </div>
-  <div class="stat-card">
-    <h3>Referral Balance</h3>
+  <div class="stat-card" id="legacyRefCard" style="display:none">
+    <h3>Old Referral Balance</h3>
     <div class="big" id="referralBalance">₦0</div>
-    <div class="muted">Earned from referrals</div>
-    <button id="withdrawBtn" class="btn green" style="margin-top:8px;font-size:12px">Withdraw to Balance</button>
+    <div class="muted">Credited under the old plans — no new commissions are earned</div>
+    <button id="withdrawBtn" class="btn green" style="margin-top:8px;font-size:12px">Move to Main Balance</button>
   </div>
 </div>
 
@@ -92,7 +92,7 @@ footer{margin-top:auto;padding:14px;text-align:center;color:var(--muted);font-si
 </div>
 
 <div class="tabs">
-  <div class="tab active" data-tab="activated">Activated</div>
+  <div class="tab active" data-tab="activated">Started Saving</div>
   <div class="tab" data-tab="all">All Referrals</div>
 </div>
 
@@ -100,7 +100,7 @@ footer{margin-top:auto;padding:14px;text-align:center;color:var(--muted);font-si
   <div id="activated" class="tab-pane">
     <div class="table-card">
       <table>
-        <thead><tr><th>Username</th><th>Email</th><th>Plan</th><th>Commission</th><th>Registered</th></tr></thead>
+        <thead><tr><th>Username</th><th>Email</th><th>Status</th><th>Savings</th><th>Registered</th></tr></thead>
         <tbody id="activatedBody"><tr><td colspan="5" class="no-data">Loading...</td></tr></tbody>
       </table>
     </div>
@@ -108,7 +108,7 @@ footer{margin-top:auto;padding:14px;text-align:center;color:var(--muted);font-si
   <div id="all" class="tab-pane" style="display:none">
     <div class="table-card">
       <table>
-        <thead><tr><th>Username</th><th>Email</th><th>Plan</th><th>Commission</th><th>Registered</th></tr></thead>
+        <thead><tr><th>Username</th><th>Email</th><th>Status</th><th>Savings</th><th>Registered</th></tr></thead>
         <tbody id="allBody"><tr><td colspan="5" class="no-data">Loading...</td></tr></tbody>
       </table>
     </div>
@@ -120,7 +120,7 @@ footer{margin-top:auto;padding:14px;text-align:center;color:var(--muted);font-si
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import{getFirestore,collection,query,where,getDocs,doc,getDoc,updateDoc,onSnapshot,increment}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import{getFirestore,collection,query,where,getDocs,doc,getDoc,updateDoc}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const app=initializeApp({
@@ -136,17 +136,11 @@ document.getElementById('yr').textContent=new Date().getFullYear();
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 
-// Updated commission map for new plans
-const COMMISSION_MAP={
-  'first':100,
-  'second':200,
-  'third':300,
-  'mini':500,
-  'starter':1000,
-  'basic':4000
-};
-
-function getCommission(planName){return COMMISSION_MAP[(planName||'').toLowerCase()]||0}
+/* Invite-only model: NO commissions are created any more. The old version credited
+   money automatically when a referred user joined a plan — that money came from
+   nowhere and has been removed. We simply track who joined with your code and
+   whether they have started saving. Any pre-existing referralBalance is legacy
+   and can still be moved to the main balance below. */
 
 const activatedBody=document.getElementById('activatedBody');
 const allBody=document.getElementById('allBody');
@@ -162,13 +156,20 @@ function fmtDate(ts){
   try{if(!ts)return'-';if(ts instanceof Date)return ts.toLocaleString();if(ts.toDate)return ts.toDate().toLocaleString();return new Date(ts).toLocaleString()}catch{return'-'}
 }
 
+function savingsOf(u){
+  if(u.savingGoal?.name)return u.savingGoal.name;
+  if(u.ajoCircle?.name)return u.ajoCircle.name;
+  if(u.investment?.planName)return u.investment.planName+' (old plan)';
+  if(u.activePlan&&u.activePlan!=='none')return u.activePlan+' (old plan)';
+  return '-';
+}
+
 function renderRows(list,container){
   if(!list.length){container.innerHTML='<tr><td colspan="5" class="no-data">No records</td></tr>';return}
   container.innerHTML=list.map(u=>{
     const reg=fmtDate(u.registeredAt);
-    const comm=u.commission>0?'₦'+u.commission.toLocaleString():'-';
-    const badge=u.isActivated?'<span style="margin-left:6px;background:#e8fdf1;color:var(--g1);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700">Active</span>':'';
-    return`<tr><td style="font-weight:600">${esc(u.username)}${badge}</td><td>${esc(u.email)}</td><td>${esc(u.plan||'-')}</td><td>${comm}</td><td>${esc(reg)}</td></tr>`;
+    const badge=u.isActivated?'<span style="margin-left:6px;background:#e8fdf1;color:var(--g1);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700">Started saving</span>':'<span style="margin-left:6px;background:#f1f3f2;color:#666;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700">Joined</span>';
+    return`<tr><td style="font-weight:600">${esc(u.username)}${badge}</td><td>${esc(u.email)}</td><td>${u.isActivated?'Saving 🎉':'Just joined'}</td><td>${esc(u.savings)}</td><td>${esc(reg)}</td></tr>`;
   }).join('');
 }
 
@@ -183,7 +184,8 @@ searchInput.addEventListener('input',applyFilter);
 
 document.getElementById('copyBtn').addEventListener('click',()=>{
   const code=refCodeEl.textContent||'';
-  const url=`https://easypayz-ng.netlify.app/register?ref=${encodeURIComponent(code)}`;
+  const base=location.pathname.replace(/referral\.html$/,'register.html');
+  const url=`${location.origin}${base}?ref=${encodeURIComponent(code)}`;
   navigator.clipboard.writeText(url).then(()=>{document.getElementById('copyBtn').textContent='Copied!';setTimeout(()=>document.getElementById('copyBtn').textContent='Copy',1500)});
 });
 
@@ -191,13 +193,13 @@ document.getElementById('refreshBtn').addEventListener('click',()=>loadData(refC
 document.getElementById('backBtn').addEventListener('click',()=>location.href='dashboard.html');
 
 document.getElementById('withdrawBtn').addEventListener('click',async()=>{
-  if(!currentUser||referralBalance<=0)return toast('No balance to withdraw');
+  if(!currentUser||referralBalance<=0)return toast('No old referral balance to move');
   const userRef=doc(db,'users',currentUser.uid);
   const snap=await getDoc(userRef);
   const d=snap.data()||{};
   await updateDoc(userRef,{balance:(Number(d.balance||0))+referralBalance,referralBalance:0});
   referralBalance=0;referralBalanceEl.textContent='₦0';
-  toast('Withdrawn to main balance!');
+  toast('Moved to your main balance!');
 });
 
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',e=>{
@@ -216,23 +218,10 @@ onAuthStateChanged(auth,async user=>{
   const myCode=(myData.username||user.email||user.uid||'').toString();
   refCodeEl.textContent=myCode;
   referralBalance=Number(myData.referralBalance||0);
-  referralBalanceEl.textContent='₦'+referralBalance.toLocaleString();
-
-  onSnapshot(query(collection(db,'users'),where('referral','==',myCode)),snap=>{
-    snap.docChanges().forEach(async change=>{
-      if(change.type!=='modified')return;
-      const d=change.doc.data();
-      if(!d.username)return;
-      const plan=(d.plan||d.activePlan||'').toLowerCase();
-      const credited=!!d.referralCredited;
-      const commission=getCommission(plan);
-      if(credited||commission<=0)return;
-      await updateDoc(doc(db,'users',currentUser.uid),{referralBalance:increment(commission)});
-      referralBalance+=commission;
-      referralBalanceEl.textContent='₦'+referralBalance.toLocaleString();
-      await updateDoc(change.doc.ref,{referralCredited:true});
-    });
-  });
+  if(referralBalance>0){
+    document.getElementById('legacyRefCard').style.display='';
+    referralBalanceEl.textContent='₦'+referralBalance.toLocaleString();
+  }
   await loadData(myCode);
 });
 
@@ -244,9 +233,8 @@ async function loadData(myCode){
   allRefs=[];activatedRefs=[];
   snap.forEach(d=>{
     const u=d.data()||{};
-    const plan=(u.plan||u.activePlan||'').toLowerCase();
-    const commission=getCommission(plan);
-    const user={username:(u.username||'').toString(),email:(u.email||'').toString(),registeredAt:u.createdAt||null,plan:plan||'-',commission,isActivated:commission>0};
+    const savings=savingsOf(u);
+    const user={username:(u.username||'').toString(),email:(u.email||'').toString(),registeredAt:u.createdAt||null,savings,isActivated:savings!=='-'};
     allRefs.push(user);
     if(user.isActivated)activatedRefs.push(user);
   });

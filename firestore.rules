@@ -1,15 +1,24 @@
 rules_version = '2';
 
 // ─────────────────────────────────────────────
-// EasyPay Firestore Security Rules
+// EasyPay Savings Club — Firestore Security Rules (v3)
 // ─────────────────────────────────────────────
 // Deploy: firebase deploy --only firestore:rules
+// IMPORTANT: deploy this file, or the former developer's admin email below
+// remains removed only in the code — the live Firebase project still uses
+// the previously deployed rules until you deploy. See RECOVERY-PLAN.md.
 //
 // Data layout:
-//   /users/{uid}                  – user profiles
+//   /users/{uid}                  – profiles with balance, savingGoal, ajoCircle
 //   /users/{uid}/withdrawals/     – withdrawal requests
 //   /users/{uid}/transactionHistory – tx logs
 //   /deposits/{id}                – deposit requests
+//   /teams/{teamId}               – ajo teams (7/14/30-day cycles)
+//   /teams/{teamId}/members/{uid} – team positions; one member packs per round
+//
+// TODO (phase 2): move all balance changes server-side (Cloud Functions) so
+// members can never edit their own balance from the browser. The client-side
+// flows currently rely on owner updates to the savingGoal/ajoCircle fields.
 // ─────────────────────────────────────────────
 
 service cloud.firestore {
@@ -30,11 +39,13 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    // OWNER ONLY. The former developer's email was removed when the project
+    // was pivoted to a savings club — add no one else here without intending
+    // to give them full admin access to every member's data.
     function isAdminEmail() {
       return isSignedIn() &&
         request.auth.token.email in [
-          'easypay27.ng@gmail.com',
-          'anointedchidi7@gmail.com'
+          'easypay27.ng@gmail.com'
         ];
     }
 
@@ -62,7 +73,7 @@ service cloud.firestore {
       allow create: if isOwner(uid) &&
         request.resource.data.keys().hasAll(['username', 'email']) &&
         request.resource.data.balance is number &&
-        request.resource.data.balance <= 100 &&  // welcome bonus cap
+        request.resource.data.balance <= 100 &&  // signup balance cap (new signups start at 0)
         !('role' in request.resource.data) &&     // can't self-assign admin
         !('suspended' in request.resource.data) && // can't set own suspension
         !('referralCredited' in request.resource.data);
@@ -134,6 +145,56 @@ service cloud.firestore {
 
       // Only admin can delete
       allow delete: if isPrivileged();
+    }
+
+    // ── Ajo Teams (7/14/30-day contribution cycles) ──
+    //
+    // A team collects a fixed contribution cycally (every 7, 14 or 30 days)
+    // and one member "packs" (receives) the pot each round, in position order.
+    // Members are tracked in the members subcollection (one doc per member,
+    // with their position and whether they have packed yet).
+    match /teams/{teamId} {
+      // Signed-in members can browse open teams and read teams they belong to
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80 &&
+        request.resource.data.targetMembers is int &&
+        request.resource.data.targetMembers >= 2 && request.resource.data.targetMembers <= 20 &&
+        request.resource.data.contribution is number && request.resource.data.contribution >= 100 &&
+        request.resource.data.cycleDays in [7, 14, 30] &&
+        request.resource.data.status == 'forming' &&
+        request.resource.data.memberIds == [request.auth.uid];
+
+      // Team owner/admin may manage the whole team (start it, record packing).
+      // A joining member may ONLY append themselves to memberIds (and bump the
+      // denormalised counter) — this keeps members from editing team terms.
+      allow update: if isPrivileged() ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+        (isSignedIn() &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'currentMembers']) &&
+         request.auth.uid in request.resource.data.memberIds);
+
+      allow delete: if isPrivileged() ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid);
+
+      match /members/{memberUid} {
+        allow read: if isSignedIn();
+
+        allow create: if isOwner(memberUid) &&
+          request.resource.data.uid == memberUid &&
+          request.resource.data.position is int &&
+          request.resource.data.position >= 1 &&
+          request.resource.data.position <= get(/databases/$(database)/documents/teams/$(teamId)).data.targetMembers;
+
+        // Owner/admin records when a member has packed; members may update own doc
+        allow update: if isPrivileged() || isOwner(memberUid) ||
+          (isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.ownerId == request.auth.uid);
+
+        allow delete: if isPrivileged() || isOwner(memberUid) ||
+          (isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.ownerId == request.auth.uid);
+      }
     }
 
     // ── Collection group read for admin withdrawal management ─

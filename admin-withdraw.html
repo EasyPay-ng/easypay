@@ -79,7 +79,7 @@ td select{padding:6px 10px;border-radius:8px;border:2px solid #e0e8e3;font-size:
   <div class="table-wrap">
     <table id="withdrawalTable">
       <thead>
-        <tr><th>Date</th><th>Amount</th><th>Bank</th><th>Account #</th><th>Account Name</th><th>Plan</th><th>Status</th></tr>
+        <tr><th>Date</th><th>Amount</th><th>Bank</th><th>Account #</th><th>Account Name</th><th>Savings</th><th>Status</th></tr>
       </thead>
       <tbody><tr><td colspan="7" class="state-cell">Loading...</td></tr></tbody>
     </table>
@@ -101,7 +101,7 @@ const db=getFirestore(app);const auth=getAuth(app);
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 
-const ADMIN_EMAILS=['easypay27.ng@gmail.com','anointedchidi7@gmail.com'];
+const ADMIN_EMAILS=['easypay27.ng@gmail.com']; // OWNER ONLY — former developer access removed (see RECOVERY-PLAN.md)
 const PAGE_SIZE=50;
 const FALLBACK_CONCURRENCY=25;
 const PLAN_CACHE_KEY='easypay_user_plans_v1';
@@ -150,8 +150,8 @@ function getTimestampMs(ts){
 
 function resolveUserPlan(userData){
   if(!userData)return'N/A';
-  const active=userData.activePlan||userData.investment?.planName;
-  if(active&&active!=='none')return String(active);
+  const savings=userData.savingGoal?.name||userData.ajoCircle?.name||userData.activePlan||userData.investment?.planName;
+  if(savings&&savings!=='none')return String(savings);
   return userData.plan?String(userData.plan):'N/A';
 }
 

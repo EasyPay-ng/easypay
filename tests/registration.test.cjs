@@ -51,7 +51,7 @@ test('creates a rules-compatible profile before sending modular verification', a
   await app.click();
   assert.deepEqual(app.calls.map(c => c[0]), ['create', 'profile', 'verify']);
   const profile = app.calls[1][1];
-  assert.equal(profile.balance, 10);
+  assert.equal(profile.balance, 0); // savings club: no free unbacked welcome bonus
   for (const key of ['role', 'suspended', 'referralCredited']) assert.equal(key in profile, false);
   assert.equal(app.calls[0][2], ' secret123 ');
   assert.match(app.element('toast').textContent, /Registration successful/);
@@ -65,7 +65,7 @@ test('rolls back Auth account if profile creation fails', async () => {
   assert.match(app.element('toast').textContent, /setup was denied/);
 });
 
-test('retries verification without recreating account or overwriting bonus', async () => {
+test('retries verification without recreating account or overwriting profile', async () => {
   const app = setup({ verificationFails: true });
   await app.click();
   assert.equal(app.element('registerBtn').textContent, 'Retry verification email');

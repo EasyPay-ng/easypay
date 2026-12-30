@@ -219,7 +219,7 @@ test('sorts pending withdrawals ahead of approved/rejected without ReferenceErro
     }
   });
 
-  await app.signIn({ uid: 'admin-1', email: 'anointedchidi7@gmail.com' });
+  await app.signIn({ uid: 'admin-1', email: 'easypay27.ng@gmail.com' }); // owner-only admin (former developer removed)
   await flushMicrotasks();
 
   assert.equal(app.calls.some(c => c.type === 'getDoc'), false);
@@ -263,7 +263,7 @@ test('automatically falls back to /users/{uid}/withdrawals when collectionGroup 
       'active-investor': { balance: 4000, activePlan: 'Starter', hasWithdrawals: true }
     },
     withdrawals: [
-      { path: 'users/active-investor/withdrawals/w-live', data: { amount: 3500, bank: 'Opay', accNumber: '8125600222', accName: 'Chidi Investor', status: 'pending', timestamp: { seconds: 900 } } }
+      { path: 'users/active-investor/withdrawals/w-live', data: { amount: 3500, bank: 'Opay', accNumber: '9000000001', accName: 'Chidi Investor', status: 'pending', timestamp: { seconds: 900 } } }
     ]
   });
 
@@ -365,7 +365,7 @@ test('withdraw.html records user plan and withdrawal flag on newly created withd
 
   function el(id) {
     if (!elements.has(id)) {
-      const defaults = { amount: '2000', bank: 'Opay', accName: 'Chidi Test', accNumber: '8125600222' };
+      const defaults = { amount: '2000', bank: 'Opay', accName: 'Chidi Test', accNumber: '9000000001' };
       elements.set(id, {
         value: defaults[id] || '',
         disabled: false,
