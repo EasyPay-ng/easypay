@@ -17,7 +17,7 @@ test('buying debits the wallet in a transaction with the 80/20 split', () => {
   const html = read('market.html');
   assert.match(html, /runTransaction/);
   assert.match(html, /Math\.floor\(price \* 0\.8\)/);
-  assert.match(html, /commission:price-sellerCut/);
+  assert.match(html, /commission:split\.commission/);
   assert.match(html, /status:'pending'/);
   assert.match(html, /productDeliveries/);
 });
@@ -44,7 +44,7 @@ test('rules validate the marketplace split and keep deliveries buyer-only', () =
   const rules = read('firestore.rules');
   assert.match(rules, /match \/products\/\{productId\}/);
   assert.match(rules, /match \/purchases\/\{purchaseId\}/);
-  assert.match(rules, /sellerCut \+ request\.resource\.data\.commission == request\.resource\.data\.price/);
+  assert.match(rules, /sellerCut \+ request\.resource\.data\.commission \+ request\.resource\.data\.refSellerAmt \+ request\.resource\.data\.refBuyerAmt == request\.resource\.data\.price/);
   assert.match(rules, /status == 'paid'/);
   assert.match(rules, /price >= 100 && request\.resource\.data\.price <= 50000/);
 });

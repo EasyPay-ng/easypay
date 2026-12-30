@@ -285,7 +285,7 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if true;
       allow create: if isSignedIn() &&
-        request.resource.data.keys().hasOnly(['sellerUid', 'sellerName', 'title', 'price', 'category', 'desc', 'active', 'sales', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['sellerUid', 'sellerName', 'title', 'price', 'category', 'desc', 'active', 'sales', 'sellerReferrerCode', 'sellerReferrerUid', 'createdAt']) &&
         request.resource.data.sellerUid == request.auth.uid &&
         request.resource.data.sellerName is string &&
         request.resource.data.sellerName.size() >= 1 && request.resource.data.sellerName.size() <= 80 &&
@@ -298,12 +298,21 @@ service cloud.firestore {
         request.resource.data.category in ['Flyer Templates', 'Study Notes', 'CV & Business Docs', 'Social Media Packs', 'Templates & Tools', 'Wallpapers & Art', 'Other'] &&
         request.resource.data.active == true &&
         request.resource.data.sales == 0 &&
+        (!('sellerReferrerCode' in request.resource.data) ||
+         (request.resource.data.sellerReferrerCode is string &&
+          request.resource.data.sellerReferrerCode.size() <= 80 &&
+          request.resource.data.sellerReferrerCode == get(/databases/$(database)/documents/users/$(request.resource.data.sellerUid)).data.get('referral', ''))) &&
+        (!('sellerReferrerUid' in request.resource.data) ||
+         (request.resource.data.sellerReferrerUid is string &&
+          request.resource.data.sellerReferrerUid.size() <= 64)) &&
         request.resource.data.createdAt == request.time;
       // Seller edits own listing; any signed-in buyer may bump the sales counter by exactly 1
       allow update: if isPrivileged() ||
         (isSignedIn() && resource.data.sellerUid == request.auth.uid &&
          request.resource.data.sellerUid == resource.data.sellerUid &&
-         request.resource.data.createdAt == resource.data.createdAt) ||
+         request.resource.data.createdAt == resource.data.createdAt &&
+         request.resource.data.get('sellerReferrerCode', '') == resource.data.get('sellerReferrerCode', '') &&
+         request.resource.data.get('sellerReferrerUid', '') == resource.data.get('sellerReferrerUid', '')) ||
         (isSignedIn() &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sales']) &&
          request.resource.data.sales == resource.data.sales + 1);
@@ -334,11 +343,25 @@ service cloud.firestore {
     // The 80/20 split is validated against the live product price.
     match /purchases/{purchaseId} {
       allow read: if isPrivileged() ||
-        (isSignedIn() && (resource.data.buyerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid));
+        (isSignedIn() && (resource.data.buyerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid ||
+         resource.data.get('sellerReferrerUid', '') == request.auth.uid ||
+         resource.data.get('buyerReferrerUid', '') == request.auth.uid));
       allow create: if isSignedIn() &&
-        request.resource.data.keys().hasOnly(['productId', 'title', 'buyerUid', 'buyerName', 'sellerUid', 'price', 'sellerCut', 'commission', 'status', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['productId', 'title', 'buyerUid', 'buyerName', 'sellerUid', 'price', 'sellerCut', 'commission', 'sellerReferrerCode', 'buyerReferrerCode', 'sellerReferrerUid', 'buyerReferrerUid', 'refSellerAmt', 'refBuyerAmt', 'status', 'createdAt']) &&
         request.resource.data.buyerUid == request.auth.uid &&
         request.resource.data.sellerUid != request.auth.uid &&
+        request.resource.data.sellerReferrerCode is string && request.resource.data.sellerReferrerCode.size() <= 80 &&
+        request.resource.data.buyerReferrerCode is string && request.resource.data.buyerReferrerCode.size() <= 80 &&
+        request.resource.data.sellerReferrerUid is string && request.resource.data.sellerReferrerUid.size() <= 64 &&
+        request.resource.data.buyerReferrerUid is string && request.resource.data.buyerReferrerUid.size() <= 64 &&
+        request.resource.data.refSellerAmt is int && request.resource.data.refBuyerAmt is int &&
+        request.resource.data.refSellerAmt >= 0 && request.resource.data.refBuyerAmt >= 0 &&
+        request.resource.data.sellerReferrerCode == get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.get('sellerReferrerCode', '') &&
+        request.resource.data.buyerReferrerCode == get(/databases/$(database)/documents/users/$(request.resource.data.buyerUid)).data.get('referral', '') &&
+        (request.resource.data.sellerReferrerCode == '' ? request.resource.data.refSellerAmt == 0 :
+          (request.resource.data.refSellerAmt == 0 || (request.resource.data.refSellerAmt * 10 <= request.resource.data.price && (request.resource.data.refSellerAmt + 1) * 10 > request.resource.data.price))) &&
+        (request.resource.data.buyerReferrerCode == '' ? request.resource.data.refBuyerAmt == 0 :
+          (request.resource.data.refBuyerAmt == 0 || (request.resource.data.refBuyerAmt * 10 <= request.resource.data.price && (request.resource.data.refBuyerAmt + 1) * 10 > request.resource.data.price))) &&
         request.resource.data.buyerName is string && request.resource.data.buyerName.size() <= 80 &&
         request.resource.data.title is string && request.resource.data.title.size() <= 80 &&
         exists(/databases/$(database)/documents/products/$(request.resource.data.productId)) &&
@@ -347,9 +370,11 @@ service cloud.firestore {
         get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.price == request.resource.data.price &&
         request.resource.data.price is int &&
         request.resource.data.sellerCut is int && request.resource.data.commission is int &&
-        request.resource.data.sellerCut + request.resource.data.commission == request.resource.data.price &&
-        request.resource.data.commission * 100 >= request.resource.data.price * 15 &&
+        request.resource.data.sellerCut + request.resource.data.commission + request.resource.data.refSellerAmt + request.resource.data.refBuyerAmt == request.resource.data.price &&
+        request.resource.data.commission * 100 >= request.resource.data.price * 10 &&
         request.resource.data.commission * 100 <= request.resource.data.price * 25 &&
+        request.resource.data.sellerCut * 100 >= request.resource.data.price * 60 &&
+        request.resource.data.sellerCut * 100 <= request.resource.data.price * 80 &&
         request.resource.data.status == 'pending' &&
         request.resource.data.createdAt == request.time;
       // Only admin approves (credits seller 80%) or rejects (refunds buyer)

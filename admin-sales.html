@@ -9,7 +9,7 @@
 :root{--g1:#009f4d;--bg:#f0f7f4}
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Poppins',sans-serif}
 body{background:var(--bg);color:#1a2e1a;padding:20px}
-.container{max-width:1100px;margin:auto;background:#fff;padding:20px;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.05)}
+.container{max-width:1200px;margin:auto;background:#fff;padding:20px;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.05)}
 h2{color:var(--g1);margin-bottom:8px;font-size:18px}
 .summary{margin-bottom:12px;font-size:13px;color:#6b7c6b}
 .controls{display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
@@ -17,7 +17,7 @@ h2{color:var(--g1);margin-bottom:8px;font-size:18px}
 .controls button{padding:8px 14px;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-family:'Poppins';font-size:12px}
 .btn-refresh{background:#e8f5e9;color:var(--g1)}
 .table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:700px}
+table{width:100%;border-collapse:collapse;min-width:900px}
 th{background:var(--g1);color:#fff;padding:10px 12px;font-size:11px;text-align:left;font-weight:600}
 td{padding:10px 12px;border-bottom:1px solid #f0f0f0;font-size:13px}
 tbody tr:hover{background:#f8fff9}
@@ -34,13 +34,13 @@ tbody tr:hover{background:#f8fff9}
 <body>
 <a href="admin.html" class="back">← Admin Dashboard</a>
 <div class="container">
-  <h2>🛒 Market Sales — approve to credit the seller their 80%</h2>
+  <h2>🛒 Market Sales — approve to pay seller 80% (–affiliates) + referrers 10% each</h2>
   <div class="summary" id="summaryText">Loading...</div>
   <div class="controls">
     <input type="text" id="searchInput" placeholder="Search product or buyer...">
     <select id="statusFilter">
       <option value="pending" selected>Pending</option>
-      <option value="paid">Paid to seller</option>
+      <option value="paid">Paid out</option>
       <option value="rejected">Rejected / refunded</option>
       <option value="all">All</option>
     </select>
@@ -48,18 +48,18 @@ tbody tr:hover{background:#f8fff9}
   </div>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Product</th><th>Buyer</th><th>Price</th><th>Seller gets (80%)</th><th>Your 20%</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
-      <tbody id="adminTable"><tr><td colspan="8" class="no-data">Loading...</td></tr></tbody>
+      <thead><tr><th>Product</th><th>Buyer</th><th>Price</th><th>Seller gets</th><th>Seller&rsquo;s referrer (10%)</th><th>Buyer&rsquo;s referrer (10%)</th><th>Your cut</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="adminTable"><tr><td colspan="10" class="no-data">Loading...</td></tr></tbody>
     </table>
   </div>
-  <p style="font-size:12px;color:#6b7c6b;margin-top:12px">Approving credits the seller&rsquo;s wallet 80% and unlocks the buyer&rsquo;s delivery. Rejecting refunds the buyer in full.</p>
+  <p style="font-size:12px;color:#6b7c6b;margin-top:12px">Split per sale: seller keeps 80% minus half of any affiliate cuts, each referrer earns 10%, EasyPay keeps the rest (at least 10%). Approving credits everyone at once and unlocks the buyer&rsquo;s delivery. Rejecting refunds the buyer in full.</p>
 </div>
 <div class="toast" id="toast"></div>
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import{getFirestore,collection,getDocs,doc,getDoc,updateDoc,writeBatch,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import{getFirestore,collection,getDocs,doc,getDoc,writeBatch,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const app=initializeApp({apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",authDomain:"easypay-6bce8.firebaseapp.com",projectId:"easypay-6bce8"});
 const auth=getAuth(app);const db=getFirestore(app);
@@ -80,16 +80,32 @@ onAuthStateChanged(auth,async user=>{
   loadSales();
 });
 
+// Recompute the authoritative split at approval time (in case a referrer could
+// only be resolved now, by username). Affiliate 10% cuts are funded half from
+// the seller's 80% and half from EasyPay's 20%.
+function computeSplit(s, usersByName){
+  const price=Number(s.price||0);
+  const resolveUid=(uid,code)=> (uid && usersByName[code]!==undefined ? uid : (usersByName[code]||uid||''));
+  const sRefUid=resolveUid(s.sellerReferrerUid||'', s.sellerReferrerCode||'');
+  const bRefUid=resolveUid(s.buyerReferrerUid||'', s.buyerReferrerCode||'');
+  const refS=(sRefUid && sRefUid!==s.sellerUid && sRefUid!==s.buyerUid)?Math.floor(price*0.1):0;
+  const refB=(bRefUid && bRefUid!==s.buyerUid && bRefUid!==s.sellerUid)?Math.floor(price*0.1):0;
+  const sellerCut=Math.floor(price*0.8)-Math.floor((refS+refB)/2);
+  const commission=price-sellerCut-refS-refB;
+  return {price,sRefUid,bRefUid,refS,refB,sellerCut,commission};
+}
+
 async function loadSales(){
-  adminTable.innerHTML='<tr><td colspan="8" class="no-data">Loading...</td></tr>';
+  adminTable.innerHTML='<tr><td colspan="10" class="no-data">Loading...</td></tr>';
   try{
-    const snapshot=await getDocs(collection(db,'purchases'));
-    if(snapshot.empty){adminTable.innerHTML='<tr><td colspan="8" class="no-data">No market sales yet.</td></tr>';summaryText.textContent='No sales yet — share market.html with sellers!';return}
-    let sales=[];snapshot.forEach(d=>sales.push({id:d.id,...d.data()}));
-    const commissionOf=s=>Number(s.commission||0);
-    const paidCommission=sales.filter(s=>s.status==='paid').reduce((a,s)=>a+commissionOf(s),0);
-    const pendingCommission=sales.filter(s=>s.status==='pending').reduce((a,s)=>a+commissionOf(s),0);
-    summaryText.textContent=`Your 20% earned so far: ₦${paidCommission.toLocaleString()} | Waiting in pending sales: ₦${pendingCommission.toLocaleString()} | Total sales: ${sales.length}`;
+    const [salesSnap,usersSnap]=await Promise.all([getDocs(collection(db,'purchases')),getDocs(collection(db,'users')).catch(()=>null)]);
+    const nameByUid={},usersByName={};
+    if(usersSnap)usersSnap.forEach(d=>{const u=d.data()||{};nameByUid[d.id]=u.username||u.email||d.id;if(u.username)usersByName[u.username]=d.id;});
+    if(salesSnap.empty){adminTable.innerHTML='<tr><td colspan="10" class="no-data">No market sales yet.</td></tr>';summaryText.textContent='No sales yet — share market.html with sellers!';return}
+    let sales=[];salesSnap.forEach(d=>sales.push({id:d.id,...d.data()}));
+    const paidCommission=sales.filter(s=>s.status==='paid').reduce((a,s)=>a+Number(s.commission||0),0);
+    const pendingCommission=sales.filter(s=>s.status==='pending').reduce((a,s)=>a+Number(s.commission||0),0);
+    summaryText.textContent=`Your cut earned so far: ₦${paidCommission.toLocaleString()} | Waiting in pending sales: ₦${pendingCommission.toLocaleString()} | Total sales: ${sales.length}`;
     const ft=searchInput.value.toLowerCase();const st=statusFilter.value;
     sales=sales.filter(s=>{
       const ms=st==='all'||(s.status||'pending')===st;
@@ -97,26 +113,37 @@ async function loadSales(){
       return ms&&mf;
     });
     sales.sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
-    if(!sales.length){adminTable.innerHTML='<tr><td colspan="8" class="no-data">No matching sales.</td></tr>';return}
+    if(!sales.length){adminTable.innerHTML='<tr><td colspan="10" class="no-data">No matching sales.</td></tr>';return}
     adminTable.innerHTML='';
     sales.forEach(s=>{
       const badge=s.status==='paid'?'<span class="badge b-paid">Paid</span>':s.status==='rejected'?'<span class="badge b-rejected">Refunded</span>':'<span class="badge b-pending">Pending</span>';
+      const refName=(uid,code)=> uid?(nameByUid[uid]||uid):(code?'? '+code:'—');
       const tr=document.createElement('tr');
-      tr.innerHTML=`<td>${esc(s.title)}</td><td>${esc(s.buyerName||s.buyerUid)}</td><td>₦${esc(s.price)}</td><td>₦${esc(s.sellerCut)}</td><td>₦${esc(s.commission)}</td><td>${formatDate(s.createdAt)}</td><td>${badge}</td><td></td>`;
+      tr.innerHTML=`<td>${esc(s.title)}</td><td>${esc(s.buyerName||s.buyerUid)}</td><td>₦${esc(s.price)}</td><td>₦${esc(s.sellerCut)}</td><td>${Number(s.refSellerAmt||0)>0?'₦'+esc(s.refSellerAmt)+' • '+esc(refName(s.sellerReferrerUid,s.sellerReferrerCode)):'—'}</td><td>${Number(s.refBuyerAmt||0)>0?'₦'+esc(s.refBuyerAmt)+' • '+esc(refName(s.buyerReferrerUid,s.buyerReferrerCode)):'—'}</td><td>₦${esc(s.commission)}</td><td>${formatDate(s.createdAt)}</td><td>${badge}</td><td></td>`;
       const cell=tr.querySelector('td:last-child');
       if(s.status==='pending'){
-        const ap=document.createElement('button');ap.className='action approve';ap.textContent='Approve & Credit Seller';
+        const ap=document.createElement('button');ap.className='action approve';ap.textContent='Approve & Pay Everyone';
         ap.onclick=async()=>{
-          if(!confirm(`Credit the seller ₦${s.sellerCut} (80%) and unlock delivery? Your 20% (₦${s.commission}) stays with EasyPay.`))return;
+          const sp=computeSplit(s,usersByName);
+          const lines=[`Pay out this sale?`,'',`Seller: ₦${sp.sellerCut}`];
+          if(sp.refS>0)lines.push(`Seller's referrer (${nameByUid[sp.sRefUid]||sp.sRefUid}): ₦${sp.refS}`);
+          if(sp.refB>0)lines.push(`Buyer's referrer (${nameByUid[sp.bRefUid]||sp.bRefUid}): ₦${sp.refB}`);
+          lines.push(`Your cut: ₦${sp.commission}`,'','This credits all wallets and unlocks the buyer delivery.');
+          if(!confirm(lines.join('\n')))return;
           try{
-            const sellerRef=doc(db,'users',s.sellerUid);
-            const sellerDoc=await getDoc(sellerRef);
-            const bal=sellerDoc.exists()?(sellerDoc.data().balance||0):0;
+            const credits=new Map();
+            const add=(uid,amt)=>{if(uid&&amt>0)credits.set(uid,(credits.get(uid)||0)+amt)};
+            add(s.sellerUid,sp.sellerCut);add(sp.sRefUid,sp.refS);add(sp.bRefUid,sp.refB);
             const batch=writeBatch(db);
-            batch.update(doc(db,'purchases',s.id),{status:'paid',paidAt:serverTimestamp()});
-            batch.update(sellerRef,{balance:bal+Number(s.sellerCut||0),updatedAt:serverTimestamp()});
+            for(const [uid,amt] of credits){
+              const ref=doc(db,'users',uid);
+              const snap=await getDoc(ref);
+              const bal=snap.exists()?(snap.data().balance||0):0;
+              batch.update(ref,{balance:bal+amt,updatedAt:serverTimestamp()});
+            }
+            batch.update(doc(db,'purchases',s.id),{status:'paid',paidAt:serverTimestamp(),sellerCut:sp.sellerCut,commission:sp.commission,refSellerAmt:sp.refS,refBuyerAmt:sp.refB,sellerReferrerUid:sp.sRefUid||'',buyerReferrerUid:sp.bRefUid||''});
             await batch.commit();
-            toast('Seller credited 80% — delivery unlocked for buyer 🎉');loadSales();
+            toast('Everyone paid 🎉 Delivery unlocked for buyer.');loadSales();
           }catch(e){toast('Error: '+e.message)}
         };
         const rj=document.createElement('button');rj.className='action reject';rj.textContent='Reject & Refund';
@@ -137,7 +164,7 @@ async function loadSales(){
       }
       adminTable.appendChild(tr);
     });
-  }catch(e){adminTable.innerHTML=`<tr><td colspan="8" class="no-data">${esc(e.message)}</td></tr>`}
+  }catch(e){adminTable.innerHTML=`<tr><td colspan="10" class="no-data">${esc(e.message)}</td></tr>`}
 }
 document.getElementById('refreshBtn').onclick=loadSales;
 statusFilter.onchange=loadSales;

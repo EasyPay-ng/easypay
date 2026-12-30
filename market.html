@@ -57,8 +57,9 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:.85rem}
     <h1>🛒 Buy digital products from EasyPay users</h1>
     <p>Template packs, study notes, CV docs, social media packs — every product is listed by a real user and delivered online.</p>
     <div class="split">
-      <div>💰 Seller keeps <b>80%</b></div>
-      <div>🏦 EasyPay keeps <b>20%</b> to run the platform</div>
+      <div>💰 Seller keeps up to <b>80%</b></div>
+      <div>🤝 Referrers earn <b>10% + 10%</b></div>
+      <div>🏦 EasyPay keeps at least <b>10%</b></div>
     </div>
   </div>
 
@@ -99,13 +100,26 @@ const firebaseConfig={apiKey:"AIzaSyDRkip46Ql5KhNfuatWAcAxQzgP5VtQ8UY",authDomai
 const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);
 
 const CATS=['Flyer Templates','Study Notes','CV & Business Docs','Social Media Packs','Templates & Tools','Wallpapers & Art','Other'];
-const sellerCutOf = price => Math.floor(price * 0.8); // seller keeps 80%, EasyPay keeps 20%
+const sellerCutOf = price => Math.floor(price * 0.8); // seller keeps up to 80%
+// Affiliate split: each referrer earns 10% of the price, funded half from the
+// seller's 80% and half from EasyPay's 20% — so the seller keeps 70-80% and
+// EasyPay always keeps at least 10% on every sale.
+function splitAmounts(price, sellerUid, buyerUid, refSUid, refBUid){
+  const refS = (refSUid && refSUid !== sellerUid && refSUid !== buyerUid) ? Math.floor(price * 0.1) : 0;
+  const refB = (refBUid && refBUid !== buyerUid && refBUid !== sellerUid) ? Math.floor(price * 0.1) : 0;
+  const sellerNet = Math.floor(price * 0.8) - Math.floor((refS + refB) / 2);
+  return { sellerNet, commission: price - sellerNet - refS - refB, refS, refB };
+}
+async function resolveRefUid(code){
+  code = String(code || '').trim(); if (!code) return '';
+  try { const snap = await getDoc(doc(db, 'publicProfiles', code)); return snap.exists() ? (snap.data().uid || '') : ''; } catch (e) { return ''; }
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => '₦' + Number(n || 0).toLocaleString();
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200)}
 
-let me=null, myName='', myBalance=0, activeCat='All', products=[], owned=new Map(), currentDelivery='';
+let me=null, myName='', myBalance=0, myReferrerCode='', activeCat='All', products=[], owned=new Map(), currentDelivery='';
 $('cats').innerHTML=['All',...CATS].map(c=>`<button type="button" data-cat="${esc(c)}" class="${c==='All'?'sel':''}">${esc(c)}</button>`).join('');
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;activeCat=b.dataset.cat;document.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('sel',x.dataset.cat===activeCat));render();});
 $('q').addEventListener('input',render);
@@ -131,7 +145,7 @@ function render(){
       <p>${esc(p.desc||'')}</p>
       <div class="meta">by ${esc(p.sellerName||'EasyPay user')} • ${Number(p.sales||0)} sold</div>
       <div class="price">${fmt(p.price)}</div>
-      <div class="earn">Seller keeps ${fmt(sellerCutOf(p.price))} (80%) • EasyPay 20%</div>
+      <div class="earn">Seller keeps up to ${fmt(sellerCutOf(p.price))} (80%) • Referrers earn 10% each • EasyPay at least 10%</div>
       ${buyButton(p)}
     </div>`).join('');
   $('statusLine').textContent=list.length?'':(products.length?'No products match — try another search.':'No products listed yet. Be the first seller! 💰');
@@ -165,7 +179,7 @@ async function loadMine(){
       const snap=await getDocs(query(collection(db,'purchases'),where('buyerUid','==',me.uid)));
       snap.forEach(d=>{const o=d.data();owned.set(o.productId,o)});
       const u=await getDoc(doc(db,'users',me.uid));
-      if(u.exists()){myBalance=u.data().balance||0;myName=u.data().username||myName;}
+      if(u.exists()){myBalance=u.data().balance||0;myName=u.data().username||myName;myReferrerCode=u.data().referral||'';}
     }catch(e){}
   }
   $('walletChip').textContent=me?`Wallet: ${fmt(myBalance)}`:'';
@@ -192,8 +206,14 @@ $('grid').addEventListener('click',async e=>{
   const view=e.target.closest('[data-view]'); if(view){viewDelivery(view.dataset.view);return}
   const buy=e.target.closest('[data-buy]'); if(!buy||!me)return;
   const p=products.find(x=>x.id===buy.dataset.buy); if(!p)return;
-  const cut=sellerCutOf(p.price);
-  if(!confirm(`Buy "${p.title}" for ${fmt(p.price)}?\n\nSeller receives ${fmt(cut)} (80%). EasyPay keeps ${fmt(p.price-cut)} (20%).\nDelivery unlocks after a quick platform check.`))return;
+  const resolvedSellerRefUid = p.sellerReferrerUid || await resolveRefUid(p.sellerReferrerCode || '');
+  const resolvedBuyerRefUid = await resolveRefUid(myReferrerCode || '');
+  const preview = splitAmounts(p.price, p.sellerUid, me.uid, resolvedSellerRefUid, resolvedBuyerRefUid);
+  const lines = [`Buy "${p.title}" for ${fmt(p.price)}?`, '', `Seller receives ${fmt(preview.sellerNet)}`, `EasyPay keeps ${fmt(preview.commission)}`];
+  if (preview.refS > 0) lines.push(`Seller's referrer earns ${fmt(preview.refS)} (10%)`);
+  if (preview.refB > 0) lines.push(`Buyer's referrer earns ${fmt(preview.refB)} (10%)`);
+  lines.push('', 'Delivery unlocks after a quick platform check.');
+  if (!confirm(lines.join('\n'))) return;
   buy.disabled=true;buy.textContent='Processing…';
   try{
     const result=await runTransaction(db,async tx=>{
@@ -205,10 +225,11 @@ $('grid').addEventListener('click',async e=>{
       if(prodSnap.data().sellerUid===me.uid)throw new Error('You cannot buy your own listing.');
       const bal=bSnap.exists()?(bSnap.data().balance||0):0;
       if(bal<price)throw new Error('INSUFFICIENT');
-      const sellerCut=sellerCutOf(price);
+      const pd=prodSnap.data();
+      const split=splitAmounts(price,pd.sellerUid,me.uid,pd.sellerReferrerUid||resolvedSellerRefUid,resolvedBuyerRefUid);
       tx.update(bRef,{balance:bal-price});
       tx.update(pRef,{sales:(prodSnap.data().sales||0)+1});
-      tx.set(purRef,{productId:p.id,title:prodSnap.data().title,buyerUid:me.uid,buyerName:myName||'Buyer',sellerUid:prodSnap.data().sellerUid,price,sellerCut,commission:price-sellerCut,status:'pending',createdAt:serverTimestamp()});
+      tx.set(purRef,{productId:p.id,title:pd.title,buyerUid:me.uid,buyerName:myName||'Buyer',sellerUid:pd.sellerUid,price,sellerCut:split.sellerNet,commission:split.commission,sellerReferrerCode:pd.sellerReferrerCode||'',sellerReferrerUid:pd.sellerReferrerUid||resolvedSellerRefUid||'',buyerReferrerCode:myReferrerCode||'',buyerReferrerUid:resolvedBuyerRefUid||'',refSellerAmt:split.refS,refBuyerAmt:split.refB,status:'pending',createdAt:serverTimestamp()});
       return{already:false};
     });
     await loadMine();render();

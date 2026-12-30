@@ -262,7 +262,7 @@ function loadMarketSection(user,data){
     <div class="no-plan" style="text-align:left">
       <div class="no-plan-icon" style="text-align:center">🛒</div>
       <h3 style="text-align:center">Sell on EasyPay Market <span style="font-size:12px;color:#009f4d">(keep 80%)</span></h3>
-      <p style="text-align:center">List a digital product below. Buyers pay from their wallet; you get <b>80% credited</b> after a quick platform check and EasyPay keeps 20%. <a href="market.html">Open the Market →</a></p>
+      <p style="text-align:center">List a digital product below. Buyers pay from their wallet; you keep up to <b>80%</b> after a quick platform check. 🤝 <b>Affiliate income:</b> invite friends with your referral code <b>${escHtml(data.username||'')}</b> (invite link on your <a href="referral.html">Referrals page</a>) — you earn <b>10% of every sale your referrals make</b> and <b>10% of every purchase they make</b>, credited when the sale is approved. <a href="market.html">Open the Market →</a></p>
       <label style="font-weight:700;font-size:13px">Product title</label>
       <input id="mkTitle" type="text" maxlength="80" placeholder="e.g. 100 WhatsApp Status Flyer Templates Pack" style="${inp}">
       <label style="font-weight:700;font-size:13px">Price (₦100 – ₦50,000, multiples of 5)</label>
@@ -283,9 +283,11 @@ function loadMarketSection(user,data){
 
   async function refreshMine(){
     try{
-      const [ls,ss]=await Promise.all([
+      const [ls,ss,as1,as2]=await Promise.all([
         getDocs(query(collection(db,'products'),where('sellerUid','==',user.uid))),
-        getDocs(query(collection(db,'purchases'),where('sellerUid','==',user.uid)))
+        getDocs(query(collection(db,'purchases'),where('sellerUid','==',user.uid))),
+        getDocs(query(collection(db,'purchases'),where('sellerReferrerUid','==',user.uid))),
+        getDocs(query(collection(db,'purchases'),where('buyerReferrerUid','==',user.uid)))
       ]);
       const listings=[]; ls.forEach(d=>listings.push({id:d.id,...d.data()}));
       listings.sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
@@ -295,7 +297,11 @@ function loadMarketSection(user,data){
       sales.sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)));
       const paid=sales.filter(s=>s.status==='paid').reduce((a,s)=>a+Number(s.sellerCut||0),0);
       const pending=sales.filter(s=>s.status==='pending').reduce((a,s)=>a+Number(s.sellerCut||0),0);
-      wrap.querySelector('#mkStats').innerHTML=`💰 Earned (in wallet): ₦${paid.toLocaleString()} &nbsp;•&nbsp; ⏳ Pending platform check: ₦${pending.toLocaleString()}${paid>0?' &nbsp;•&nbsp; <a href="withdraw.html">Withdraw</a>':''}`;
+      const affS=[]; as1.forEach(d=>affS.push(d.data()));
+      const affB=[]; as2.forEach(d=>affB.push(d.data()));
+      const affFromSales=affS.filter(x=>x.status==='paid').reduce((a,x)=>a+Number(x.refSellerAmt||0),0);
+      const affFromBuys=affB.filter(x=>x.status==='paid').reduce((a,x)=>a+Number(x.refBuyerAmt||0),0);
+      wrap.querySelector('#mkStats').innerHTML=`💰 Earned (in wallet): ₦${paid.toLocaleString()} &nbsp;•&nbsp; ⏳ Pending platform check: ₦${pending.toLocaleString()}${paid>0?' &nbsp;•&nbsp; <a href="withdraw.html">Withdraw</a>':''}<br>🤝 Affiliate earnings: ₦${(affFromSales+affFromBuys).toLocaleString()} <span style="font-weight:400;font-size:12px">(₦${affFromSales.toLocaleString()} from your referrals' sales + ₦${affFromBuys.toLocaleString()} from their purchases — paid on approval)</span>`;
       wrap.querySelector('#mkSales').innerHTML=sales.length?sales.map(s=>`<div style="${row}"><div><b>${escHtml(s.title)}</b><div style="font-size:12px;color:#666">Buyer: ${escHtml(s.buyerName||'Buyer')} • ₦${Number(s.price||0).toLocaleString()}</div></div><span style="font-weight:700;color:${s.status==='paid'?'#009f4d':s.status==='rejected'?'#dc2626':'#b45309'}">${s.status==='paid'?'You earned ₦'+Number(s.sellerCut||0).toLocaleString():s.status==='rejected'?'Refunded':'Pending check'}</span></div>`).join(''):'<p style="color:#666">No sales yet. Share your product from market.html!</p>';
     }catch(e){
       const st=wrap.querySelector('#mkStats'); if(st)st.textContent='Could not load your sales yet.';
@@ -314,7 +320,10 @@ function loadMarketSection(user,data){
     if(delivery.length>500)return toast('Delivery text is too long (max 500 characters).',true);
     const btn=wrap.querySelector('#mkSell'); btn.disabled=true; btn.textContent='Listing…';
     try{
-      const ref=await addDoc(collection(db,'products'),{sellerUid:user.uid,sellerName,title,price,category:cat,desc,active:true,sales:0,createdAt:serverTimestamp()});
+      const sellerReferrerCode=(data.referral||'').trim();
+      let sellerReferrerUid='';
+      if(sellerReferrerCode){try{const rp=await getDoc(doc(db,'publicProfiles',sellerReferrerCode));if(rp.exists())sellerReferrerUid=rp.data().uid||'';}catch(e){}}
+      const ref=await addDoc(collection(db,'products'),{sellerUid:user.uid,sellerName,title,price,category:cat,desc,active:true,sales:0,sellerReferrerCode,sellerReferrerUid,createdAt:serverTimestamp()});
       await setDoc(doc(db,'productDeliveries',ref.id),{sellerUid:user.uid,delivery,createdAt:serverTimestamp()});
       toast('Listed on the Market 🎉 Find it at market.html');
       wrap.querySelector('#mkTitle').value='';wrap.querySelector('#mkPrice').value='';wrap.querySelector('#mkDesc').value='';wrap.querySelector('#mkDelivery').value='';
